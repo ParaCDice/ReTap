@@ -27,7 +27,7 @@ public class ApiErrors {
         return ResponseEntity.badRequest().body(Map.of("error", messages));
     }
 
-    /** The body wasn't valid JSON, or a field had the wrong type (e.g. "moodId":"two"). */
+    /** The body wasn't valid JSON, or a field had the wrong type (e.g. "cardId":"one"). */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> unreadable(HttpMessageNotReadableException problem) {
         return ResponseEntity.badRequest().body(Map.of("error", "The request body isn't valid JSON for this endpoint"));

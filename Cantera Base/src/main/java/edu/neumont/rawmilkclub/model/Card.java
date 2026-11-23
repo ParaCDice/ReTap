@@ -7,7 +7,7 @@ import jakarta.persistence.Id;
 import java.net.URI;
 import java.util.*;
 
-/** A mood, now a row in the mood table, e.g. {"id":1,"name":"Happy"}. */
+/** A card, now a row in the card table, e.g. {"uuid":1,"name":"Sol Ring"}. */
 @Entity
 public class Card {
 
