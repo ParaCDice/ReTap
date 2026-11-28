@@ -1,74 +1,162 @@
 package edu.neumont.rawmilkclub.model;
 
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import org.springframework.data.domain.Persistable;
 
 import java.net.URI;
-import java.util.*;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
 
-/** A card, now a row in the card table, e.g. {"uuid":1,"name":"Sol Ring"}. */
 @Entity
-public class Card {
+@Table(name = "cards", indexes = {
+        @Index(name = "idx_cards_name", columnList = "name"),
+        @Index(name = "idx_cards_fetched_at", columnList = "fetched_at")
+})
+public class Card implements Persistable<UUID> {
 
-    //core card fields THAT CAN'T BE NULL
     @Id
-    private UUID id;
-    @Column(nullable = false, unique = true)
-    private String layout;
-    @Column(nullable = false, unique = true)
-    private URI scryfall_uri;
+    private UUID id; // assigned from Scryfall
 
-    //gameplay fields THAT CAN'T BE NULL
-    @Column(nullable = false, unique = true)
+    /** NOT A COLUMN!!!!! this lets Spring Data choose INSERT vs UPDATE without a SELECT */
+    @Transient
+    private boolean isNew = true;
+
+    @Column(nullable = false)
     private String name;
 
-    //print fields THAT CAN'T BE NULL
-    @Column(nullable = false, unique = true)
-    private String image_status;
-    @Column(nullable = false, unique = true)
-    private String set_name;
+    @Column(nullable = false)
+    private String layout;
 
-    //card face objects THAT CANT BE NULL
     @Column(nullable = false, unique = true)
-    private String face_mana_cost_one;
-    @Column(nullable = false, unique = true)
-    private String face_name_one;
-    @Column(nullable = true, unique = true)
-    private String face_mana_cost_two;
-    @Column(nullable = true, unique = true)
-    private String face_name_two;
-    @Column(nullable = true, unique = true)
-    private String type_line_one;
-    @Column(nullable = true, unique = true)
-    private String type_line_two;
-    @Column(nullable = true, unique = true)
-    private String oracle_text_one;
-    @Column(nullable = true, unique = true)
-    private String oracle_text_two;
+    private URI scryfallUri;
 
-    /** JPA needs an empty constructor to build objects from rows. */
-    public Card() {
+    @Column(nullable = false)
+    private String imageStatus;
+
+    @Column(nullable = false)
+    private String setName;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "name",       column = @Column(name = "face_one_name", nullable = false)),
+            @AttributeOverride(name = "manaCost",   column = @Column(name = "face_one_mana_cost")),
+            @AttributeOverride(name = "typeLine",   column = @Column(name = "face_one_type_line")),
+            @AttributeOverride(name = "oracleText", column = @Column(name = "face_one_oracle_text", columnDefinition = "text"))
+    })
+    private CardFace faceOne;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "name",       column = @Column(name = "face_two_name")),
+            @AttributeOverride(name = "manaCost",   column = @Column(name = "face_two_mana_cost")),
+            @AttributeOverride(name = "typeLine",   column = @Column(name = "face_two_type_line")),
+            @AttributeOverride(name = "oracleText", column = @Column(name = "face_two_oracle_text", columnDefinition = "text"))
+    })
+    private CardFace faceTwo; // null for single-faced cards
+
+    @OneToOne(mappedBy = "card", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
+    private CardImages images;
+
+    @Column(name = "fetched_at", nullable = false)
+    private Instant fetchedAt;
+
+    @Transient
+    public static final Duration MAX_AGE = Duration.ofDays(1);
+
+    /** Required by JPA; protected so app code has to use the real constructor. */
+    protected Card() {
     }
 
-    //TODO: get these constructors working :J
-    public Card(String name) {
+    public Card(UUID id, String name, String layout, URI scryfallUri,
+                String imageStatus, String setName, CardFace faceOne) {
+        this.id = Objects.requireNonNull(id);
         this.name = name;
+        this.layout = layout;
+        this.scryfallUri = scryfallUri;
+        this.imageStatus = imageStatus;
+        this.setName = setName;
+        this.faceOne = faceOne;
     }
 
-    public UUID getId() {
-        return id;
+    @Override
+    public UUID getId() { return id; }
+
+    @Override
+    public boolean isNew() { return isNew; }
+
+    @PostLoad
+    @PostPersist
+    void markNotNew() { this.isNew = false; }
+
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        if (fetchedAt == null) fetchedAt = now;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
+    public Instant getFetchedAt() { return fetchedAt; }
+    public void setFetchedAt(Instant fetchedAt) { this.fetchedAt = fetchedAt; }
+
+    /** true if our copy is older than maxAge and should be re-fetched from Scryfall, also pretty much only here so we don't have to
+     * query the DB if it's stale or not :J */
+    public boolean isStale() {
+        return fetchedAt.isBefore(Instant.now().minus(MAX_AGE));
     }
 
-    public String getName() {
-        return name;
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getLayout() { return layout; }
+    public void setLayout(String layout) { this.layout = layout; }
+
+    public URI getScryfallUri() { return scryfallUri; }
+    public void setScryfallUri(URI scryfallUri) { this.scryfallUri = scryfallUri; }
+
+    public String getImageStatus() { return imageStatus; }
+    public void setImageStatus(String imageStatus) { this.imageStatus = imageStatus; }
+
+    public String getSetName() { return setName; }
+    public void setSetName(String setName) { this.setName = setName; }
+
+    public CardFace getFaceOne() { return faceOne; }
+    public void setFaceOne(CardFace faceOne) { this.faceOne = faceOne; }
+
+    public CardFace getFaceTwo() { return faceTwo; }
+    public void setFaceTwo(CardFace faceTwo) { this.faceTwo = faceTwo; }
+
+    public CardImages getImages() { return images; }
+
+    public void setImages(CardImages images) {
+        this.images = images;
+        if (images != null) {
+            images.setCard(this); // keeps both sides in sync
+        }
     }
 
-    public void setName(String name) {
-        this.name = name;
+    @Override
+    public boolean equals(Object o) {
+        return this == o || (o instanceof Card other && id.equals(other.id));
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
     }
 }

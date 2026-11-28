@@ -1,5 +1,6 @@
 package edu.neumont.rawmilkclub.data;
 
+import edu.neumont.rawmilkclub.model.Card;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -20,10 +21,9 @@ public class CardSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        //TODO: add a valid card seeder.
 //        if (cards.count() == 0) {
 //            for (String name : List.of("Happy", "Calm", "Tired", "Stressed")) {
-//                cards.save(new cards(name));
+//                cards.save(new Card(name));
 //            }
 //        }
     }
