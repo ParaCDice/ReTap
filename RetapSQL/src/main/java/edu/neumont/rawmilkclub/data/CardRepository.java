@@ -40,5 +40,9 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
     /** Name search, e.g. for a search box. */
     List<Card> findByNameContainingIgnoreCase(String name);
 
-    Page<Card> findByNameContainingIgnoreCasePageable(String name, Pageable pageable);
+    Page<Card> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
+    default Page<Card> findByNameContainingIgnoreCasePageable(String name, Pageable pageable) {
+        return findByNameContainingIgnoreCase(name, pageable);
+    }
 }

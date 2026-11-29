@@ -12,10 +12,10 @@
 	</parent>
 
 	<groupId>edu.neumont.rawmilkclub</groupId>
-	<artifactId>diary-jpa</artifactId>
+	<artifactId>retap-card-sql</artifactId>
 	<version>1.0</version>
-	<name>diary-jpa</name>
-	<description>CSC280 E3-3 Dear Diary with Spring Data JPA and MySQL</description>
+	<name>card-sql</name>
+	<description>All card info for retap inside of MySQL</description>
 
 	<properties>
 		<java.version>21</java.version>
