@@ -70,7 +70,7 @@ public class Card implements Persistable<UUID> {
     })
     private CardFace faceTwo; // null for single-faced cards
 
-    @OneToOne(mappedBy = "card", fetch = FetchType.LAZY,
+    @OneToOne(mappedBy = "card",
             cascade = CascadeType.ALL, orphanRemoval = true)
     private CardImages images;
 
