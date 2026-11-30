@@ -106,7 +106,7 @@ public class ScryfallDownloader {
 
     private HttpRequest request(URI uri) {
         return HttpRequest.newBuilder(uri)
-                .header("User-Agent", "RawMilkClub/1.0 (contacts: {pparadise@student.neumont.edu, sguillory@student.neumont.edu, itsamber@proton.me})")
+                .header("User-Agent", "RawMilkClub/1.0 (contact: pparadise@student.neumont.edu)")
                 .header("Accept", "application/json;q=0.9,*/*;q=0.8")
                 .timeout(Duration.ofMinutes(5))
                 .GET()
