@@ -2,6 +2,7 @@ package edu.neumont.rawmilkclub;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Starts the whole app: Spring finds every @RestController (and other @Component class)
@@ -9,6 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Unlike Module 1 there is no separate Tomcat and no WAR file: this main method is the server.
  */
 @SpringBootApplication
+@EnableScheduling
 public class StarterApplication {
 
 	public static void main(String[] args) {

@@ -43,7 +43,7 @@ public class Card implements Persistable<UUID> {
     @Column(nullable = false)
     private String layout;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, length = 1024) //scryfall uris can be long asf!
     private URI scryfallUri;
 
     @Column(nullable = false)
@@ -113,12 +113,6 @@ public class Card implements Persistable<UUID> {
 
     public Instant getFetchedAt() { return fetchedAt; }
     public void setFetchedAt(Instant fetchedAt) { this.fetchedAt = fetchedAt; }
-
-    /** true if our copy is older than maxAge and should be re-fetched from Scryfall, also pretty much only here so we don't have to
-     * query the DB if it's stale or not :J */
-    public boolean isStale() {
-        return fetchedAt.isBefore(Instant.now().minus(MAX_AGE));
-    }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
