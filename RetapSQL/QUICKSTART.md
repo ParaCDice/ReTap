@@ -1,0 +1,58 @@
+# ReTap teammate quickstart
+
+Do **not** start the old `compose.mongo.yaml` separately.
+
+## NEEDED
+
+- RUN DOCKER DESKTOP OR DOCKER ENGINE
+- Git
+- A computer?
+
+
+
+## pop the cherry
+
+From a clone of ReTap, open a terminal in `RetapSQL`.
+
+**Windows PowerShell:**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+**Linux or macOS:**
+
+```bash
+bash start.sh
+```
+
+The script creates `.env` with unique random secrets if it doesn't exist, builds the Java app inside Docker, and starts all three containers. It doesn't regenerate secrets on later runs. Don't commit your `.env` pretty pretty please.
+
+Open http://localhost:8080. On a fresh install, there's probably jack all. Follow the logs for now. 
+
+## Everyday commands (from RetapSQL)
+
+| Goal | Command |
+| --- | --- |
+| Rebuild/restart after code change | `docker compose up -d --build` |
+| Check status | `docker compose ps` |
+| View app logs | `docker compose logs -f --tail=80 app` |
+| Stop everything, preserve data | `docker compose down` |
+| Start again | `docker compose up -d` |
+| Card search check | Open `http://localhost:8080/api/cards?name=Sol%20Ring&size=1` |
+
+these are your holy tennants, and will guide you through actually running and managing the actual platform. Please use them? 
+
+**Do not use `docker compose down -v`** unless you want to blow everything up?
+
+## Existing installs: don't accidentally lose credentials
+
+An existing MySQL data volume keeps the database's previous password. Editing `MYSQL_PASSWORD` does not reset it. The launcher refuses to generate a new `.env` if it detects the old `retapsql_retap-data` volume without an `.env`.
+
+If you're migrating an old installation, create `RetapSQL/.env` yourself based on `.env.example`, with `MYSQL_PASSWORD` set to the **existing** `retap` MySQL account password, `MYSQL_ROOT_PASSWORD` to the existing root password, and `RETAP_JWT_SECRET` to a strong base64-encoded 32-byte secret. Keep the file local. DON'T COMMIT (looking at myself)
+
+## Troubleshooting
+
+- **`db` unhealthy:** double-check the existing MySQL password in `.env` against the initialized database volume. Never wipe the volume as a troubleshooting shortcut. Also, just run it again to be sure. Sometimes it chuds out?
+- **Need host database ports for IDE debugging:** start databases with `docker compose -f compose.yaml -f compose.host-dev.yaml up -d db mongo`, then run the Spring Boot app locally with the proper SQL/JWT environment variables. Avoid simultaneously running the Docker `app` container and the IDE server on the same host port.
+
