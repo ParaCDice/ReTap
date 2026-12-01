@@ -21,6 +21,7 @@ import java.util.UUID;
 /**
  * GET    /api/cards         200  every card
  * GET    /api/cards/{id}    200 / 404
+ * GET    /api/cards/random    200 / 404
  * POST   /api/cards         201 / 400
  * PUT    /api/cards/{id}    200 / 404 / 400
  * DELETE /api/cards/{id}    204 / 404
@@ -56,6 +57,11 @@ public class CardController {
     @PutMapping("/{id}")
     public CardResponse update(@PathVariable UUID id, @Valid @RequestBody CardRequest req) {
         return CardResponse.from(service.update(id, req));
+    }
+
+    @GetMapping("/random")
+    public CardResponse get() {
+        return CardResponse.from(service.getRandom());
     }
 
     @DeleteMapping("/{id}")

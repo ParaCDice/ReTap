@@ -52,6 +52,11 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
+    public Card getRandom() {
+        return cards.getRandomCard().orElseThrow(() -> notFound("Card"));
+    }
+
+    @Transactional(readOnly = true)
     public List<Card> list(String name, Pageable pageable) {
         Page<Card> page = (name == null || name.isBlank())
                 ? cards.findAll(pageable)

@@ -6,7 +6,8 @@ const roomMessage = document.getElementById("room-message");
 const usernameDisplay = document.getElementById("room-username");
 
 const playmat = document.getElementById("playmat");
-const solRing = document.getElementById("sol-ring");
+const testCard = document.getElementById("test-card");
+const cardImg = testCard.querySelector(".card-art");
 
 let dragging = false;
 let grabX = 0;
@@ -44,6 +45,7 @@ async function checkRoomAccess() {
         usernameDisplay.textContent = user.username;
         roomMessage.hidden = true;
         roomMain.hidden = false;
+        await showRandomCard();
 
     } catch (error) {
         roomMessage.textContent = "Could not contact the server.";
@@ -58,34 +60,72 @@ function returnToLogin(message) {
     window.location.replace("/login.html");
 }
 
+async function authedFetch(url) {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    const response = await fetch(url, {
+        headers: { "Authorization": `Bearer ${token}` },
+        cache: "no-store"
+    });
+    if (response.status === 401) {
+        returnToLogin("Your login has expired.");
+        return null;
+    }
+    return response;
+}
 
-solRing.addEventListener("pointerdown", function(event) {
+async function showRandomCard() {
+    const cardRes = await authedFetch("/api/cards/random");
+    if (!cardRes || !cardRes.ok) return;
+    const card = await cardRes.json();
+
+    const imgRes = await authedFetch(`/api/images/${card.id}`);
+    if (!imgRes || !imgRes.ok) {
+        console.warn("No images for", card.name);
+        return;
+    }
+    const images = await imgRes.json();
+
+    cardImg.src = images.faceOneThumbKey;
+    cardImg.alt = card.name;
+}
+
+testCard.addEventListener("dblclick", function (event){
+   if(event.button !==0) return;
+
+    if(testCard.style.rotate !== "90deg"){
+        testCard.style.rotate = "90deg";
+    }else{
+        testCard.style.rotate = "0deg";
+    }
+});
+
+testCard.addEventListener("pointerdown", function(event) {
     if (event.button !== 0) return;
 
     dragging = true;
 
-    const rect = solRing.getBoundingClientRect();
+    const rect = testCard.getBoundingClientRect();
 
     grabX = event.clientX - rect.left;
     grabY = event.clientY - rect.top;
 
-    solRing.setPointerCapture(event.pointerId);
+    testCard.setPointerCapture(event.pointerId);
 });
 
 
-solRing.addEventListener("pointermove", function(event) {
+testCard.addEventListener("pointermove", function(event) {
     if (!dragging) return;
 
     const rect = playmat.getBoundingClientRect();
 
     const maxX = Math.max(
         0,
-        playmat.clientWidth - solRing.offsetWidth
+        playmat.clientWidth - testCard.offsetWidth
     );
 
     const maxY = Math.max(
         0,
-        playmat.clientHeight - solRing.offsetHeight
+        playmat.clientHeight - testCard.offsetHeight
     );
 
     const x = Math.max(
@@ -104,24 +144,26 @@ solRing.addEventListener("pointermove", function(event) {
         )
     );
 
-    solRing.style.left = `${x}px`;
-    solRing.style.top = `${y}px`;
+    testCard.style.left = `${x}px`;
+    testCard.style.top = `${y}px`;
 });
 
 
-solRing.addEventListener("pointerup", function() {
+testCard.addEventListener("pointerup", function() {
     dragging = false;
 });
 
 
-solRing.addEventListener("pointercancel", function() {
+testCard.addEventListener("pointercancel", function() {
     dragging = false;
 });
 
 
-solRing.addEventListener("lostpointercapture", function() {
+testCard.addEventListener("lostpointercapture", function() {
     dragging = false;
 });
 
 
 checkRoomAccess();
+
+

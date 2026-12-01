@@ -11,13 +11,13 @@
     overflow: hidden;
 }
 
-#sol-ring {
+#test-card {
     position: absolute;
     left: 35px;
     top: 40px;
 
     width: 145px;
-    height: 200px;
+    height: 202px;
 
     background: #e4d8ad;
     color: #161616;
@@ -30,16 +30,15 @@
     user-select: none;
 }
 
-#sol-ring .card-art {
-    display: block;
-    font-size: 56px;
-    margin: 15px 0;
+#test-card .card-art {
+    margin: -50px -13px;
+    pointer-events: none;
 }
 
-#sol-ring:active {
+#test-card:active {
     cursor: grabbing;
 }
 
-#sol-ring:focus-visible {
-    outline: 3px solid yellow;
+#test-card:focus-visible {
+    outline: 3px solid white;
 }

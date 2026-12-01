@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface CardRepository extends JpaRepository<Card, UUID> {
@@ -18,6 +19,9 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
 
     @Transactional
     long deleteByFetchedAtBefore(Instant cutoff);
+
+    @Query(value = "SELECT * FROM cards ORDER BY RAND() LIMIT 1", nativeQuery = true)
+    Optional<Card> getRandomCard();
 
     /** Name search, e.g. for a search box. */
     List<Card> findByNameContainingIgnoreCase(String name);
