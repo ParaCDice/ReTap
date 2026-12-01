@@ -1,5 +1,5 @@
 
-package edu.neumont.rawMilkClub;
+package edu.neumont.rawmilkclub;
 
 import java.util.UUID;
 
@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import edu.neumont.rawMilkClub.data.UserAccountRepository;
-import edu.neumont.rawMilkClub.model.UserAccount;
+import edu.neumont.rawmilkclub.data.UserAccountRepository;
+import edu.neumont.rawmilkclub.model.UserAccount;
 
 import static org.junit.jupiter.api.Assertions.*;
 

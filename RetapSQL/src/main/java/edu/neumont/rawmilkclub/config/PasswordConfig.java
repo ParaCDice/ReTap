@@ -1,5 +1,5 @@
 
-package edu.neumont.rawMilkClub.config;
+package edu.neumont.rawmilkclub.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

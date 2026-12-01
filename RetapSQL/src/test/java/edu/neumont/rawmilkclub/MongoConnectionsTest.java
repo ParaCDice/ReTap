@@ -1,4 +1,4 @@
-package edu.neumont.rawMilkClub;
+package edu.neumont.rawmilkclub;
 
 import org.bson.Document;
 import org.junit.jupiter.api.Test;

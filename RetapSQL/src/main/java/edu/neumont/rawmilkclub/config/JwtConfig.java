@@ -1,5 +1,5 @@
 
-package edu.neumont.rawMilkClub.config;
+package edu.neumont.rawmilkclub.config;
 
 import java.util.Base64;
 

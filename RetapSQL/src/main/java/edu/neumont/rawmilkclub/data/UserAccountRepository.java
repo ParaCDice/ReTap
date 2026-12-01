@@ -1,9 +1,9 @@
-package edu.neumont.rawMilkClub.data;
+package edu.neumont.rawmilkclub.data;
 
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
-import edu.neumont.rawMilkClub.model.UserAccount;
+import edu.neumont.rawmilkclub.model.UserAccount;
 
 public interface UserAccountRepository extends MongoRepository<UserAccount, String> {
     Optional<UserAccount> findByEmailLower(String emailLower);

@@ -1,5 +1,5 @@
 
-package edu.neumont.rawMilkClub.controller;
+package edu.neumont.rawmilkclub.controller;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -25,8 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
 
-import edu.neumont.rawMilkClub.data.UserAccountRepository;
-import edu.neumont.rawMilkClub.model.UserAccount;
+import edu.neumont.rawmilkclub.data.UserAccountRepository;
+import edu.neumont.rawmilkclub.model.UserAccount;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -46,9 +46,6 @@ public class AuthController {
         this.jwtEncoder = jwtEncoder;
     }
 
-    // ==========================================
-    // REGISTER
-    // ==========================================
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(
@@ -63,7 +60,6 @@ public class AuthController {
         String emailLower =
                 email.toLowerCase(Locale.ROOT);
 
-        // BCrypt handles a maximum of 72 password bytes.
         if (request.password()
                 .getBytes(StandardCharsets.UTF_8).length > 72) {
 
@@ -73,7 +69,6 @@ public class AuthController {
             );
         }
 
-        // Prevent duplicate usernames.
         if (users.existsByUsernameLower(usernameLower)) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -81,7 +76,6 @@ public class AuthController {
             );
         }
 
-        // Prevent duplicate emails.
         if (users.existsByEmailLower(emailLower)) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -89,22 +83,18 @@ public class AuthController {
             );
         }
 
-        // Create a new account.
         UserAccount account =
                 new UserAccount(username, email);
 
-        // Hash the password before saving.
         account.setPasswordHash(
                 passwordEncoder.encode(request.password())
         );
 
-        // The account starts unverified.
         account.setEmailVerified(false);
 
         try {
             UserAccount saved = users.save(account);
 
-            // Never return password hashes.
             return ResponseEntity
                     .status(HttpStatus.CREATED)
                     .body(Map.of(
@@ -116,7 +106,6 @@ public class AuthController {
 
         } catch (DuplicateKeyException ex) {
 
-            // Handles simultaneous registration attempts.
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "Username or email already exists."
@@ -124,9 +113,6 @@ public class AuthController {
         }
     }
 
-    // ==========================================
-    // LOGIN
-    // ==========================================
 
     @PostMapping("/login")
     public Map<String, Object> login(
@@ -140,7 +126,6 @@ public class AuthController {
                 .findByEmailLower(email)
                 .orElse(null);
 
-        // Do not reveal whether an email exists.
         if (account == null ||
                 account.getPasswordHash() == null ||
                 !passwordEncoder.matches(
@@ -154,7 +139,6 @@ public class AuthController {
             );
         }
 
-        // Generate a JWT valid for 30 minutes.
         Instant now = Instant.now();
         Instant expiration =
                 now.plus(30, ChronoUnit.MINUTES);
@@ -185,9 +169,7 @@ public class AuthController {
         );
     }
 
-    // ==========================================
-    // CURRENT USER
-    // ==========================================
+
 
     @GetMapping("/me")
     public Map<String, String> currentUser(

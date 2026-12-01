@@ -1,5 +1,5 @@
 
-package edu.neumont.rawMilkClub.controller;
+package edu.neumont.rawmilkclub.controller;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
