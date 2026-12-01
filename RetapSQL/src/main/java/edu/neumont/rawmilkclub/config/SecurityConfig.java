@@ -53,7 +53,7 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     "/", "/index.html", "/login.html",
-                    "/home.html", "/css/**", "/js/**",
+                    "/home.html", "/room.html", "/css/**", "/js/**",
                     "/favicon.ico"
                 ).permitAll()
 

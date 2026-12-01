@@ -68,7 +68,7 @@ logoutButton.addEventListener("click", function() {
 
 
 createRoomButton.addEventListener("click", function() {
-    alert("Room creation coming soon!");
+    window.location.assign("/room.html");
 });
 
 loadUser();
