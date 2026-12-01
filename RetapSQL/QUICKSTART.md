@@ -7,6 +7,7 @@ Do **not** start the old `compose.mongo.yaml` separately.
 - RUN DOCKER DESKTOP OR DOCKER ENGINE
 - Git
 - A computer?
+- paitience
 
 
 
