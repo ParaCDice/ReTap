@@ -1,4 +1,3 @@
-
 package edu.neumont.rawmilkclub.config;
 
 import java.io.IOException;
@@ -30,62 +29,76 @@ public class SecurityConfig {
             ObjectMapper mapper) throws Exception {
 
         var unauthorized = (org.springframework.security.web.AuthenticationEntryPoint)
-            (request, response, exception) ->
-                writeProblem(response, mapper,
-                    HttpStatus.UNAUTHORIZED, "Authentication required.");
+                (request, response, exception) ->
+                        writeProblem(response, mapper,
+                                HttpStatus.UNAUTHORIZED, "Authentication required.");
 
         var forbidden = (org.springframework.security.web.access.AccessDeniedHandler)
-            (request, response, exception) ->
-                writeProblem(response, mapper,
-                    HttpStatus.FORBIDDEN, "You do not have permission.");
+                (request, response, exception) ->
+                        writeProblem(response, mapper,
+                                HttpStatus.FORBIDDEN, "You do not have permission.");
 
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
                 )
-            )
-            .formLogin(AbstractHttpConfigurer::disable)
-            .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
 
-            .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                .requestMatchers(
-                    "/", "/index.html", "/login.html",
-                    "/home.html", "/room.html", "/css/**", "/js/**",
-                    "/favicon.ico"
-                ).permitAll()
+                        .requestMatchers(
+                                "/", "/index.html", "/login.html",
+                                "/home.html", "/room.html", "/css/**", "/js/**",
+                                "/favicon.ico"
+                        ).permitAll()
 
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/auth/register",
-                    "/api/auth/login"
-                ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/register",
+                                "/api/auth/login"
+                        ).permitAll()
 
-                .requestMatchers(
-                    HttpMethod.GET, "/api/cards/**"
-                ).permitAll()
+                        // pretty obvious
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/cards/**", "/api/images/*/*", "/images/**"
+                        ).permitAll()
 
-                .requestMatchers(
-                    HttpMethod.DELETE, "/api/**"
-                ).hasRole("ADMIN")
+                        // admin only (delete is covered by the rule below)
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/cards/**", "/api/images/**"
+                        ).hasRole("ADMIN")
 
-                .anyRequest().authenticated()
-            )
+                        .requestMatchers(
+                                HttpMethod.PUT, "/api/cards/**", "/api/images/**"
+                        ).hasRole("ADMIN")
 
-            .exceptionHandling(errors -> errors
-                .authenticationEntryPoint(unauthorized)
-                .accessDeniedHandler(forbidden)
-            )
+                        .requestMatchers(
+                                HttpMethod.PATCH, "/api/cards/**", "/api/images/**"
+                        ).hasRole("ADMIN")
 
-            .oauth2ResourceServer(oauth -> oauth
-                .authenticationEntryPoint(unauthorized)
-                .accessDeniedHandler(forbidden)
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(
-                    jwtAuthenticationConverter()
-                ))
-            );
+                        .requestMatchers(
+                                HttpMethod.DELETE, "/api/**"
+                        ).hasRole("ADMIN")
+
+                        .anyRequest().authenticated()
+                )
+
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(unauthorized)
+                        .accessDeniedHandler(forbidden)
+                )
+
+                .oauth2ResourceServer(oauth -> oauth
+                        .authenticationEntryPoint(unauthorized)
+                        .accessDeniedHandler(forbidden)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                jwtAuthenticationConverter()
+                        ))
+                );
 
         return http.build();
     }

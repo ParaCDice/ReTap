@@ -114,7 +114,7 @@ public class ScryfallImporter {
     }
 
     private void mergeImages(Card db, CardImages fresh) {
-        if (fresh == null) return;
+        if (fresh == null) return;                      // keep what we have
         CardImages current = db.getImages();
         if (current == null) {
             db.setImages(fresh);
@@ -149,13 +149,13 @@ public class ScryfallImporter {
 
         JsonNode uris1 = first.has("image_uris") ? first.get("image_uris") : n.path("image_uris");
         JsonNode uris2 = second == null ? null : second.path("image_uris");
-        String thumb1 = uris1.path("small").asText(null);
-        String grid1 = uris1.path("normal").asText(null);
+        String thumb1 = uris1.path("thumb").asText(null);
+        String grid1 = uris1.path("grid").asText(null);
         if (thumb1 != null && grid1 != null) {
             card.setImages(new CardImages(
                     thumb1, grid1,
-                    uris2 == null ? null : uris2.path("small").asText(null),
-                    uris2 == null ? null : uris2.path("normal").asText(null)));
+                    uris2 == null ? null : uris2.path("thumb").asText(null),
+                    uris2 == null ? null : uris2.path("grid").asText(null)));
         }
         return card;
     }

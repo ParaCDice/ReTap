@@ -85,7 +85,7 @@ async function showRandomCard() {
     }
     const images = await imgRes.json();
 
-    cardImg.src = images.faceOneThumbKey;
+    cardImg.src = images.faceOneThumb;
     cardImg.alt = card.name;
 }
 

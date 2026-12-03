@@ -4,6 +4,8 @@ import edu.neumont.rawmilkclub.data.*;
 import edu.neumont.rawmilkclub.model.*;
 import edu.neumont.rawmilkclub.services.dtos.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -15,11 +17,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class CardService {
+
+    private static final Logger log = LoggerFactory.getLogger(CardService.class);
 
     private final CardRepository cards;
     private final CardImagesRepository images;
@@ -82,9 +89,8 @@ public class CardService {
     @Transactional
     public void delete(UUID id) {
         Card card = cards.findById(id).orElseThrow(() -> notFound("Card"));
-        List<String> keys = keysOf(card.getImages());
         cards.delete(card);                 // cascades to card_images
-        deleteFilesAfterCommit(keys);
+        deleteFilesAfterCommit(FaceType.localKeys(id));
     }
 
     @Transactional(readOnly = true)
@@ -103,10 +109,9 @@ public class CardService {
     public void deleteImages(UUID id) {
         Card card = cards.findById(id).orElseThrow(() -> notFound("Card"));
         if (card.getImages() == null) throw notFound("Images");
-        List<String> keys = keysOf(card.getImages());
-        card.setImages(null);               // orphanRemoval deletes the row
+        card.setImages(null);
         cards.save(card);
-        deleteFilesAfterCommit(keys);
+        deleteFilesAfterCommit(FaceType.localKeys(id));
     }
 
     private void applyImages(Card card, ImagesDto dto) {
@@ -115,29 +120,32 @@ public class CardService {
             card.setImages(dto.toEntity());
             return;
         }
-        List<String> oldKeys = keysOf(existing);
+        Map<FaceType, String> before = new EnumMap<>(FaceType.class);
+        for (FaceType v : FaceType.values()) before.put(v, v.get(existing));
+
         existing.update(dto.faceOneThumbKey(), dto.faceOneGridKey(),
                 dto.faceTwoThumbKey(), dto.faceTwoGridKey());
-        oldKeys.removeAll(keysOf(existing));   // only files no longer referenced
-        deleteFilesAfterCommit(oldKeys);
+        List<String> stale = new ArrayList<>();
+        for (FaceType v : FaceType.values()) {
+            if (!Objects.equals(before.get(v), v.get(existing))) {
+                stale.add(v.storageKey(card.getId()));
+            }
+        }
+        deleteFilesAfterCommit(stale);
     }
 
-    private List<String> keysOf(CardImages ci) {
-        List<String> keys = new ArrayList<>();
-        if (ci == null) return keys;
-        for (String k : new String[]{ci.getFaceOneThumbKey(), ci.getFaceOneGridKey(),
-                ci.getFaceTwoThumbKey(), ci.getFaceTwoGridKey()}) {
-            if (k != null) keys.add(k);
-        }
-        return keys;
-    }
-    
     private void deleteFilesAfterCommit(List<String> keys) {
         if (keys.isEmpty()) return;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                keys.forEach(storage::delete);
+                for (String key : keys) {
+                    try {
+                        storage.delete(key);
+                    } catch (RuntimeException e) {
+                        log.warn("Could not delete image file {}", key, e);
+                    }
+                }
             }
         });
     }
