@@ -1,6 +1,8 @@
 package edu.neumont.rawmilkclub.services;
 
 import edu.neumont.rawmilkclub.model.CardImages;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -11,6 +13,8 @@ import java.util.UUID;
 
 public enum FaceType {
     FACE_ONE_THUMB, FACE_ONE_GRID, FACE_TWO_THUMB, FACE_TWO_GRID;
+
+    private static final Logger log = LoggerFactory.getLogger(FaceType.class);
 
     /** Accepts "face-one-thumb" etc. */
     public static FaceType parse(String s) {
@@ -23,12 +27,22 @@ public enum FaceType {
 
     /** The Scryfall source URL stored for this variant (null if the card has none). */
     public String get(CardImages ci) {
-        return switch (this) {
+
+        String returnString = switch (this) {
             case FACE_ONE_THUMB -> ci.getFaceOneThumbKey();
             case FACE_ONE_GRID -> ci.getFaceOneGridKey();
             case FACE_TWO_THUMB -> ci.getFaceTwoThumbKey();
             case FACE_TWO_GRID -> ci.getFaceTwoGridKey();
         };
+
+        log.info("""
+                get-FaceType-func{
+                    "FaceType": "{}"
+                    "returnString": "{}"
+                }
+                """,this,returnString);
+
+        return returnString;
     }
 
     private String slug() {
