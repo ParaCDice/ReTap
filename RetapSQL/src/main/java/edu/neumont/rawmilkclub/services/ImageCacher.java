@@ -53,6 +53,12 @@ public class ImageCacher {
         if (storage.exists(localKey)) return localKey;          // fast path, no DB query
 
         String source = variant.get(cards.getImages(cardId));
+        log.info("""
+                ensureLocal-func{
+                "localKey": "{}",
+                "source": "{}"
+                }
+                """,localKey,source);
         if (source == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such image");
         }

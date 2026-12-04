@@ -151,6 +151,14 @@ public class ScryfallImporter {
         JsonNode uris2 = second == null ? null : second.path("image_uris");
         String thumb1 = uris1.path("thumb").asText(null);
         String grid1 = uris1.path("grid").asText(null);
+        log.info("""
+                toCard-func{
+                "thumb1": "{}",
+                "grid1": "{}",
+                "wtfURIS1is": "{}",
+                "wtfURIS2is": "{}"
+                }
+                """,thumb1,grid1,uris1,uris2);
         if (thumb1 != null && grid1 != null) {
             card.setImages(new CardImages(
                     thumb1, grid1,
