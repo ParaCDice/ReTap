@@ -33,6 +33,8 @@
 #test-card .card-art {
     margin: -50px -13px;
     pointer-events: none;
+    width: 136px;
+    height: 204px;
 }
 
 #test-card:active {
