@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ReTap - Sandbox Room</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/api.js" defer></script>
+    <script src="/js/room.js" defer></script>
+    <link rel="stylesheet" href="/css/room.css">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>ReTap</h1>
+        <h3>SINGLE PLAYER</h3>
+    </header>
+    
+    <p id="room-message" role="status">
+        Checking your login...
+    </p>
+    <main id="room-main" hidden>
+        <h2>YOUR PLAYMAT</h2>
+        <p>Playing as: <span id="room-username"></span></p>
+
+        <div id="playmat">
+            <button id="test-card" type="button">
+                <img class="card-art"
+                    src="/imgs(temp)/card_Error.png"
+                    alt="Loading card...">
+            </button>
+        </div>
+
+        <a href="/home.html" class="retro-button">
+            BACK TO HOME
+        </a>
+    </main>
+</div>
+</body>
+</html>

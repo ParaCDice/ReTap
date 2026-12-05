@@ -53,3 +53,13 @@ Desktop.ini
 
 
 /HELP.md
+
+**/.env
+**/.env.*
+!**/.env.example
+
+**/target/
+**/build/
+
+**/.idea/
+**/.vscode/
