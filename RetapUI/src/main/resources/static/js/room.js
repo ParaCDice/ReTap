@@ -1,18 +1,11 @@
-
 const TOKEN_KEY = "retapAccessToken";
 
 const roomMain = document.getElementById("room-main");
 const roomMessage = document.getElementById("room-message");
 const usernameDisplay = document.getElementById("room-username");
-
 const playmat = document.getElementById("playmat");
-const testCard = document.getElementById("test-card");
-const cardImg = testCard.querySelector(".card-art");
 
-let dragging = false;
-let grabX = 0;
-let grabY = 0;
-
+let topCardZ = 1;
 
 async function checkRoomAccess() {
     const token = sessionStorage.getItem(TOKEN_KEY);
@@ -45,13 +38,12 @@ async function checkRoomAccess() {
         usernameDisplay.textContent = user.username;
         roomMessage.hidden = true;
         roomMain.hidden = false;
-        await showRandomCard();
+        await addRandomCards(5);
 
     } catch (error) {
         roomMessage.textContent = "Could not contact the server.";
     }
 }
-
 
 function returnToLogin(message) {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -73,100 +65,127 @@ async function authedFetch(url) {
     return response;
 }
 
-async function showRandomCard() {
-    const cardRes = await authedFetch("/api/cards/random");
-    if (!cardRes || !cardRes.ok) return;
-    const card = await cardRes.json();
+function createCard(card, thumbUrl, startX, startY) {
+    const cardElement = document.createElement("button");
+    cardElement.type = "button";
+    cardElement.className = "card";
+    cardElement.style.zIndex = ++topCardZ;
 
-    const imgRes = await authedFetch(`/api/images/${card.id}`);
-    if (!imgRes || !imgRes.ok) {
-        console.warn("No images for", card.name);
-        return;
-    }
-    const images = await imgRes.json();
+    const img = document.createElement("img");
+    img.className = "card-art";
+    img.src = thumbUrl;
+    img.alt = card.name;
+    cardElement.appendChild(img);
 
-    if (images.faceOneThumb) {
-        cardImg.src = window.retapApiUrl(images.faceOneThumb);
-    }
+    playmat.appendChild(cardElement);
 
-    cardImg.alt = card.name;
+    const state = { cardElement, tapped: false, dragging: false, grabX: 0, grabY: 0 };
+
+    placeCard(state, startX, startY);
+    attachCardEvents(state);
+    return state;
 }
 
-testCard.addEventListener("dblclick", function (event){
-   if(event.button !==0) return;
+async function addRandomCards(amount) {
+    const res = await authedFetch(`/api/cards/random?amount=${amount}`);
+    if (!res || !res.ok) return;
+    const data = await res.json();
+    console.log("random cards response:", data);
+    const cards = Array.isArray(data) ? data : [data];
 
-    if(testCard.style.rotate !== "90deg"){
-        testCard.style.rotate = "90deg";
-    }else{
-        testCard.style.rotate = "0deg";
+    let cardCount = 0;
+    for (const card of cards) {
+        if (!card) continue;
+
+        const imgRes = await authedFetch(`/api/images/${card.id}`);
+        if (!imgRes || !imgRes.ok) {
+            console.warn("No images for", card.name);
+            continue;
+        }
+        const images = await imgRes.json();
+        if (!images.faceOneThumb) continue;
+
+        createCard(card, window.retapApiUrl(images.faceOneThumb),
+            20 + cardCount * 160, 40);
+        cardCount++;
     }
-});
+}
 
-testCard.addEventListener("pointerdown", function(event) {
-    if (event.button !== 0) return;
+// happens a couple times so...
+function adjustVisuals(card) {
+    const w = card.cardElement.offsetWidth;
+    const h = card.cardElement.offsetHeight;
+    const pad = card.tapped ? (w - h) / 2 : 0;
+    return {
+        visW: card.tapped ? h : w,
+        visH: card.tapped ? w : h,
+        pad
+    };
+}
 
-    dragging = true;
+function placeCard(card, visX, visY) {
+    const { visW, visH, pad } = adjustVisuals(card);
 
-    const rect = testCard.getBoundingClientRect();
+    const x = Math.max(0, Math.min(playmat.clientWidth - visW, visX));
+    const y = Math.max(0, Math.min(playmat.clientHeight - visH, visY));
 
-    grabX = event.clientX - rect.left;
-    grabY = event.clientY - rect.top;
+    card.cardElement.style.left = `${x - pad}px`;
+    card.cardElement.style.top = `${y + pad}px`;
+}
 
-    testCard.setPointerCapture(event.pointerId);
-});
+function toggleTap(card) {
+    const cardX = card.cardElement.offsetLeft + card.cardElement.offsetWidth / 2;
+    const cardY = card.cardElement.offsetTop + card.cardElement.offsetHeight / 2;
 
+    card.tapped = !card.tapped;
+    card.cardElement.style.rotate = card.tapped ? "90deg" : "0deg";
+    card.cardElement.classList.toggle("tapped", card.tapped);
 
-testCard.addEventListener("pointermove", function(event) {
-    if (!dragging) return;
+    const { visibleW, visibleH } = adjustVisuals(card);
+    placeCard(card, cardX - visibleW / 2, cardY - visibleH / 2);
+}
 
-    const rect = playmat.getBoundingClientRect();
+function attachCardEvents(card) {
+    const cardElement = card.cardElement;
 
-    const maxX = Math.max(
-        0,
-        playmat.clientWidth - testCard.offsetWidth
-    );
+    cardElement.addEventListener("dblclick", (event) => {
+        if (event.button !== 0) return;
+        toggleTap(card);
+    });
 
-    const maxY = Math.max(
-        0,
-        playmat.clientHeight - testCard.offsetHeight
-    );
+    cardElement.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        card.dragging = true;
 
-    const x = Math.max(
-        0,
-        Math.min(
-            maxX,
-            event.clientX - rect.left - playmat.clientLeft - grabX
-        )
-    );
+        const cardRect = cardElement.getBoundingClientRect();
+        card.grabX = event.clientX - cardRect.left;
+        card.grabY = event.clientY - cardRect.top;
 
-    const y = Math.max(
-        0,
-        Math.min(
-            maxY,
-            event.clientY - rect.top - playmat.clientTop - grabY
-        )
-    );
+        if (Number(cardElement.style.zIndex) !== topCardZ) {
+            cardElement.style.zIndex = ++topCardZ;
+        }
+        cardElement.setPointerCapture(event.pointerId);
+        cardElement.focus({ preventScroll: true });
+        event.preventDefault();
+    });
 
-    testCard.style.left = `${x}px`;
-    testCard.style.top = `${y}px`;
-});
+    cardElement.addEventListener("pointermove", (event) => {
+        if (!card.dragging) return;
 
+        const rect = playmat.getBoundingClientRect();
+        placeCard(
+            card,
+            event.clientX - rect.left - playmat.clientLeft - card.grabX,
+            event.clientY - rect.top - playmat.clientTop - card.grabY
+        );
+    });
 
-testCard.addEventListener("pointerup", function() {
-    dragging = false;
-});
-
-
-testCard.addEventListener("pointercancel", function() {
-    dragging = false;
-});
-
-
-testCard.addEventListener("lostpointercapture", function() {
-    dragging = false;
-});
-
+    const endDrag = () => { card.dragging = false; };
+    cardElement.addEventListener("pointerup", endDrag);
+    cardElement.addEventListener("pointercancel", endDrag);
+    cardElement.addEventListener("lostpointercapture", endDrag);
+}
 
 checkRoomAccess();
-
-
+document.getElementById("add-card")
+    .addEventListener("click", () => addRandomCards(1));

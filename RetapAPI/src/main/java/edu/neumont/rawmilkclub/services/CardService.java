@@ -16,12 +16,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class CardService {
@@ -58,9 +53,28 @@ public class CardService {
         return cards.findById(id).orElseThrow(() -> notFound("Card"));
     }
 
-    @Transactional(readOnly = true)
-    public Card getRandom() {
-        return cards.getRandomCard().orElseThrow(() -> notFound("Card"));
+    @Transactional
+    public List<Card> getRandomCards(int count) {
+        if (count < 1) {
+            throw new IllegalArgumentException("count must be at least 1");
+        }
+        List<Card> randomCards = cards.getRandomCards(count);
+        if (randomCards.isEmpty()) {
+            throw new NoSuchElementException("No cards available");
+        }
+        return randomCards;
+    }
+
+    @Transactional
+    public List<Card> getRandomRegularCards(int count) {
+        if (count < 1) {
+            throw new IllegalArgumentException("count must be at least 1");
+        }
+        List<Card> randomCards = cards.getRandomRegularCards(count);
+        if (randomCards.isEmpty()) {
+            throw new NoSuchElementException("No cards available");
+        }
+        return randomCards;
     }
 
     @Transactional(readOnly = true)

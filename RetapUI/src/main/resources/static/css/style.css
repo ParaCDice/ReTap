@@ -8,7 +8,7 @@ body {
 }
 
 .container {
-    max-width: 850px;
+    max-width: 150dvh;
     margin: 30px auto;
     background-color: #171747;
     border: 6px ridge #c0c0c0;
@@ -127,7 +127,7 @@ main a:not(.retro-button):hover {
     box-sizing: border-box;
 
     background: linear-gradient(#000080, #3030aa);
-    border-bottom: 4px ride #c0c0c0;
+    border-bottom: 4px ridge #c0c0c0;
 
     padding: 10px 0;
 }

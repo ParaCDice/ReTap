@@ -60,8 +60,9 @@ public class CardController {
     }
 
     @GetMapping("/random")
-    public CardResponse get() {
-        return CardResponse.from(service.getRandom());
+    public List<CardResponse> get(@RequestParam(defaultValue = "1") int amount, @RequestParam(defaultValue = "true") boolean normal) {
+        return (normal ? service.getRandomRegularCards(amount) : service.getRandomCards(amount) ).stream()
+                .map(CardResponse::from).toList();
     }
 
     @DeleteMapping("/{id}")

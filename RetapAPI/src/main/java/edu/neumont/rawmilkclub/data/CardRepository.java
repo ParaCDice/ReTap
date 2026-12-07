@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,8 +21,17 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
     @Transactional
     long deleteByFetchedAtBefore(Instant cutoff);
 
-    @Query(value = "SELECT * FROM cards ORDER BY RAND() LIMIT 1", nativeQuery = true)
-    Optional<Card> getRandomCard();
+    @Query(value = """
+        SELECT * FROM cards
+        WHERE layout NOT IN ('token', 'double_faced_token', 'emblem', 'art_series', 'planar', 'scheme', 'vanguard')
+                      AND image_status = 'highres_scan'
+        ORDER BY RAND()
+        LIMIT :limit
+        """, nativeQuery = true)
+    List<Card> getRandomRegularCards(@Param("limit") int limit);
+
+    @Query(value = "SELECT * FROM cards ORDER BY RAND() LIMIT :limit", nativeQuery = true)
+    List<Card> getRandomCards(@Param("limit") int limit);
 
     /** Name search, e.g. for a search box. */
     List<Card> findByNameContainingIgnoreCase(String name);
