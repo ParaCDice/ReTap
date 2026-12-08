@@ -5,6 +5,8 @@ window.retapApiUrl = function(path) {
 
     if (localUI) {
         return `http://${window.location.hostname}:8080${path}`;
+    } else{
+        return `https://api.itsamber.gay${path}`;
     }
 
     return path;
