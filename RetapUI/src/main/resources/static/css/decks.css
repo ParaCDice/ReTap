@@ -1,0 +1,76 @@
+
+.deck-panel {
+    background-color: #303060;
+    border: 5px ridge #c0c0c0;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.deck-panel h2 {
+    color: #ffff00;
+}
+
+#import-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+#import-form label {
+    color: #00ffff;
+    font-weight: bold;
+}
+
+#import-form input,
+#import-form textarea {
+    width: 100%;
+    max-width: 650px;
+    box-sizing: border-box;
+    padding: 12px;
+
+    background: white;
+    color: black;
+    border: 4px inset #c0c0c0;
+    font-family: monospace;
+    font-size: 15px;
+}
+
+#import-form .retro-button {
+    cursor: pointer;
+}
+
+#deck-message {
+    white-space: pre-line;
+}
+
+#deck-message.error {
+    color: #ffaaaa;
+}
+
+#deck-message.success {
+    color: #00ff00;
+}
+
+.saved-deck {
+    border: 3px outset #7777ff;
+    background: #171747;
+    padding: 15px;
+    margin: 15px 0;
+}
+
+.saved-deck h3 {
+    color: #00ffff;
+}
+
+.saved-deck pre {
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.deck-delete {
+    font-size: 15px;
+    padding: 8px 16px;
+    cursor: pointer;
+}

@@ -100,6 +100,8 @@ public class ScryfallImporter {
                     db.setScryfallUri(in.getScryfallUri());
                     db.setImageStatus(in.getImageStatus());
                     db.setSetName(in.getSetName());
+                    db.setSetCode(in.getSetCode());
+                    db.setCollectorNumber(in.getCollectorNumber());
                     db.setFaceOne(in.getFaceOne());
                     db.setFaceTwo(in.getFaceTwo());
                     mergeImages(db, in.getImages());
@@ -142,6 +144,10 @@ public class ScryfallImporter {
 
         Card card = new Card(UUID.fromString(id), name, layout, URI.create(uri),
                 imageStatus, setName, toFace(first, name));
+        
+        card.setSetCode(n.path("set").asText(null));
+        card.setCollectorNumber(n.path("collector_number").asText(null));
+        
         if (second != null) {
             card.setFaceTwo(toFace(second, null));
         }

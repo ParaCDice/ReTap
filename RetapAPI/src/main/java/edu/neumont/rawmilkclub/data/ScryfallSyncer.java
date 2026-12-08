@@ -34,7 +34,17 @@ public class ScryfallSyncer implements ApplicationRunner {
     /** First run: fill an empty database right away instead of waiting until 4 AM. */
     @Override
     public void run(ApplicationArguments args) {
-        if (cards.count() == 0) {
+
+        long totalCards = cards.count();
+
+        if (totalCards == 0) {
+            log.info("Card database is empty. Starting initial Scryfall import.");
+            sync();
+            return;
+        }
+
+        if (cards.countBySetCodeIsNotNull() == 0) {
+            log.info("Existing cards are missing printing metadata. Starting backfill.");
             sync();
         }
     }

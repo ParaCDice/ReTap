@@ -84,6 +84,10 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
 
                         .requestMatchers(
+                                HttpMethod.DELETE, "/api/decks/*"
+                        ).authenticated()
+
+                        .requestMatchers(
                                 HttpMethod.DELETE, "/api/**"
                         ).hasRole("ADMIN")
 

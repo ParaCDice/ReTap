@@ -41,4 +41,13 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
     default Page<Card> findByNameContainingIgnoreCasePageable(String name, Pageable pageable) {
         return findByNameContainingIgnoreCase(name, pageable);
     }
+
+    Optional<Card> findFirstByNameIgnoreCaseOrderByIdAsc( String name );
+
+    Optional<Card> findFirstByNameIgnoreCaseAndSetCodeIgnoreCaseOrderByIdAsc( String name, String setCode );
+
+    Optional<Card> findFirstByNameIgnoreCaseAndSetCodeIgnoreCaseAndCollectorNumberIgnoreCaseOrderByIdAsc( String name, String setCode, String collectorNumber );
+
+    long countBySetCodeIsNotNull();
+
 }

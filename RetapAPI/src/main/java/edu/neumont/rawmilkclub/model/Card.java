@@ -52,6 +52,12 @@ public class Card implements Persistable<UUID> {
     @Column(nullable = false)
     private String setName;
 
+    @Column(name = "set_code", length = 12)
+    private String setCode;
+
+    @Column(name = "collector_number", length = 32)
+    private String collectorNumber;
+
     @Embedded
     @AttributeOverrides({
             @AttributeOverride(name = "name",       column = @Column(name = "face_one_name", nullable = false)),
@@ -128,6 +134,14 @@ public class Card implements Persistable<UUID> {
 
     public String getSetName() { return setName; }
     public void setSetName(String setName) { this.setName = setName; }
+
+    public String getSetCode() { return setCode; }
+
+    public void setSetCode(String setCode) { this.setCode = setCode; }
+
+    public String getCollectorNumber() { return collectorNumber; }
+
+    public void setCollectorNumber(String collectorNumber) { this.collectorNumber = collectorNumber; }
 
     public CardFace getFaceOne() { return faceOne; }
     public void setFaceOne(CardFace faceOne) { this.faceOne = faceOne; }

@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ReTap - My Decks</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/decks.css">
+
+    <script src="/js/api.js" defer></script>
+    <script src="/js/decks.js" defer></script>
+</head>
+
+<body>
+    <div class="site-ticker">
+        <marquee scrollamount="5">
+            *** HELLO CHUDS ***
+        </marquee>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>ReTap</h1>
+            <h3>DECK MANAGER</h3>
+        </header>
+
+        <main>
+            <p id="deck-message"
+                role="status"
+                aria-live="polite"></p>
+
+            <section class="deck-panel">
+                <h2>IMPORT A DECK</h2>
+
+                <form id="import-form">
+                    <label for="deck-name">Deck Name:</label>
+
+                    <input
+                        id="deck-name"
+                        type="text"
+                        maxlength="100"
+                        required
+                        placeholder="My Awesome Commander Deck"
+                    >
+
+                    <label for="decklist">Paste Your Decklist:</label>
+
+                    <textarea
+                        id="decklist"
+                        rows="12"
+                        maxlength="50000"
+                        required
+                        placeholder="Commander&#10;1 Ognis, the Dragon's Lash&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Arcane Signet&#10;4 Forest"
+                    ></textarea>
+
+                    <button type="submit" class="retro-button">
+                        IMPORT DECK
+                    </button>
+                </form>
+            </section>
+
+            <section class="deck-panel">
+                <h2>YOUR SAVED DECKS</h2>
+                <div id="deck-list">
+                    Loading decks...
+                </div>
+            </section>
+
+            <a href="/home.html" class="retro-button">
+                BACK TO HOME
+            </a>
+        </main>
+
+        <footer>
+            <p>ReTap - RawMilkClub - 2026</p>
+        </footer>
+    </div>
+</body>
+</html>
