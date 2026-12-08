@@ -68,7 +68,7 @@ logoutButton.addEventListener("click", function() {
 
 
 createRoomButton.addEventListener("click", function() {
-    window.location.assign("/room.html");
+    window.location.assign("/choose-deck.html");
 });
 
 loadUser();

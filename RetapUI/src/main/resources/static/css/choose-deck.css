@@ -1,0 +1,33 @@
+
+#deck-options {
+    display: grid;
+    gap: 20px;
+    margin: 30px auto;
+    max-width: 750px;
+}
+
+.deck-choice {
+    background-color: #303060;
+    border: 5px ridge #c0c0c0;
+    padding: 20px;
+}
+
+.deck-choice h3 {
+    color: #ffff00;
+    font-size: 24px;
+}
+
+.deck-choice p {
+    color: #ffffff;
+}
+
+.deck-choice .retro-button {
+    margin-top: 15px;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 12px 20px;
+}
+
+#choose-message {
+    color: #00ffff;
+}

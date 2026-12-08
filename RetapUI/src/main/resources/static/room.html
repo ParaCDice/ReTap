@@ -24,6 +24,11 @@
     <main id="room-main" hidden>
         <h2>YOUR PLAYMAT</h2>
         <p>Playing as: <span id="room-username"></span></p>
+        <p id="deck-status">
+            Deck: <strong id="room-deck-name"></strong>
+            |
+            Library: <strong id="library-count">0</strong>
+        </p>
 
         <div id="playmat">
             <!-- CARDS ARE ADDED HERE !!! yay :) -->
@@ -32,7 +37,13 @@
         <a href="/home.html" class="retro-button">
             BACK TO HOME
         </a>
-        <button id="add-card" class="retro-button" type="button">ADD CARD</button>
+        <button id="add-card" class="retro-button" type="button">
+            DRAW CARD
+        </button>
+
+        <a href="/choose-deck.html" class="retro-button">
+            CHANGE DECK
+        </a>
     </main>
 </div>
 </body>
