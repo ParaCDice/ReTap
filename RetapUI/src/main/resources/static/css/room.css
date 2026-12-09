@@ -329,3 +329,49 @@
 #card-inspector-status {
     color: #00ffff;
 }
+
+
+/* ---------- placement submenu ---------- */
+
+#card-placement-submenu {
+    position: fixed;
+    z-index: 11001;
+
+    width: 230px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    box-sizing: border-box;
+
+    padding: 6px;
+    background: #252555;
+    color: white;
+
+    border: 4px outset #c0c0c0;
+    box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.6);
+}
+
+#card-placement-submenu[hidden] {
+    display: none;
+}
+
+#card-placement-submenu button {
+    display: block;
+    width: 100%;
+    padding: 9px;
+    border: 0;
+
+    background: transparent;
+    color: white;
+    text-align: left;
+
+    font-family: "Comic Sans MS", cursive;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#card-placement-submenu button:hover,
+#card-placement-submenu button:focus-visible {
+    background: #000080;
+    color: #ffff00;
+}
+

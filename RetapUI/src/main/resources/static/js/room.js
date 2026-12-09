@@ -876,14 +876,24 @@ playmat.addEventListener("pointermove", () => {
 // ----------------------------------------
 
 const cardContextMenu = document.createElement("div");
+const placementSubmenu = document.createElement("div");
+placementSubmenu.id = "card-placement-submenu";
+placementSubmenu.hidden = true;
+document.body.appendChild(placementSubmenu);
 cardContextMenu.id = "card-context-menu";
 cardContextMenu.hidden = true;
 cardContextMenu.setAttribute("aria-label", "Card actions");
 document.body.appendChild(cardContextMenu);
 
+function closePlacementSubmenu() {
+    placementSubmenu.hidden = true;
+    placementSubmenu.replaceChildren();
+}
+
 function closeCardContextMenu() {
     cardContextMenu.hidden = true;
     cardContextMenu.replaceChildren();
+    closePlacementSubmenu();
 }
 
 function addContextAction(label, action) {
@@ -898,6 +908,87 @@ function addContextAction(label, action) {
 
     cardContextMenu.appendChild(button);
 }
+
+function showPlacementSubmenu(card, trigger) {
+    closePlacementSubmenu();
+
+    const placements = [
+        ["TOP OF LIBRARY", "top"],
+        ["BOTTOM OF LIBRARY", "bottom"],
+        ["SHUFFLE INTO LIBRARY", "shuffle"]
+    ];
+
+    for (const [label, placement] of placements) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+
+        button.addEventListener("click", () => {
+            closeCardContextMenu();
+            putCardInLibrary(card, placement);
+        });
+
+        placementSubmenu.appendChild(button);
+    }
+
+    placementSubmenu.hidden = false;
+
+    const anchor = trigger.getBoundingClientRect();
+    const width = placementSubmenu.offsetWidth;
+    const height = placementSubmenu.offsetHeight;
+
+    const x = anchor.right + width + 8 <= window.innerWidth
+        ? anchor.right
+        : anchor.left - width;
+
+    const y = Math.max(
+        8,
+        Math.min(anchor.top, window.innerHeight - height - 8)
+    );
+
+    placementSubmenu.style.left = `${Math.max(8, x)}px`;
+    placementSubmenu.style.top = `${y}px`;
+}
+
+function addPlacementAction(card) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = "PUT ON  ▸";
+    button.dataset.submenuTrigger = "placement";
+    button.setAttribute("aria-haspopup", "true");
+
+    button.addEventListener("mouseenter", () => {
+        showPlacementSubmenu(card, button);
+    });
+
+    button.addEventListener("focus", () => {
+        showPlacementSubmenu(card, button);
+    });
+
+    button.addEventListener("click", () => {
+        showPlacementSubmenu(card, button);
+    });
+
+    button.addEventListener("keydown", event => {
+        if (event.key === "ArrowRight") {
+            event.preventDefault();
+            showPlacementSubmenu(card, button);
+            placementSubmenu.querySelector("button")?.focus();
+        }
+    });
+
+    cardContextMenu.appendChild(button);
+}
+
+cardContextMenu.addEventListener("pointerover", event => {
+    const button = event.target.closest("button");
+
+    if (button && !button.dataset.submenuTrigger) {
+        closePlacementSubmenu();
+    }
+});
+
 
 // Move a card using the existing zone state.
 function moveCardFromMenu(card, target) {
@@ -943,6 +1034,51 @@ function moveCardFromMenu(card, target) {
     updateZoneCounts();
 }
 
+
+// library helpers
+function shuffleLibrary() {
+    for (let i = library.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [library[i], library[j]] = [library[j], library[i]];
+    }
+}
+
+function putCardInLibrary(card, placement) {
+    if (!card.entry) return;
+
+    const previous = leaveZone(card);
+
+    resetTap(card);
+    card.cardElement.remove();
+
+    switch (placement) {
+        case "top":
+            library.push(card.entry);
+            break;
+
+        case "bottom":
+            library.unshift(card.entry);
+            break;
+
+        case "shuffle":
+            library.push(card.entry);
+            shuffleLibrary();
+            break;
+
+        default:
+            throw new Error(`Unknown library placement: ${placement}`);
+    }
+
+    updateLibraryCount();
+
+    if (previous in zones) {
+        layoutZone(previous);
+    }
+
+    updateZoneCounts();
+}
+
+
 function openCardContextMenu(card, clientX, clientY) {
     closeCardContextMenu();
     hidePreview();
@@ -953,14 +1089,12 @@ function openCardContextMenu(card, clientX, clientY) {
 
     cardContextMenu.appendChild(title);
 
-    // Inspect the card's actual database information.
     if (card.entry?.cardId) {
         addContextAction("INSPECT CARD", () => {
             inspectCard(card);
         });
     }
 
-    // Tapping only makes sense on the battlefield.
     if (card.zone === "battlefield") {
         addContextAction(
             card.tapped ? "UNTAP" : "TAP",
@@ -983,7 +1117,6 @@ function openCardContextMenu(card, clientX, clientY) {
         }
     }
 
-    // Only commanders can enter the command zone.
     if (card.entry?.section === "COMMANDER" &&
         card.zone !== "command") {
         addContextAction("RETURN TO COMMAND ZONE", () => {
@@ -992,14 +1125,11 @@ function openCardContextMenu(card, clientX, clientY) {
     }
 
     if (card.entry) {
-        addContextAction("PUT ON TOP OF LIBRARY", () => {
-            moveCardFromMenu(card, "library");
-        });
+        addPlacementAction(card);
     }
 
     cardContextMenu.hidden = false;
 
-    // Keep the menu entirely inside the browser window.
     const width = cardContextMenu.offsetWidth;
     const height = cardContextMenu.offsetHeight;
 
@@ -1021,29 +1151,98 @@ function openCardContextMenu(card, clientX, clientY) {
     });
 }
 
-// Override the browser menu only when right-clicking a card.
-playmat.addEventListener("contextmenu", (event) => {
+
+playmat.addEventListener("contextmenu", event => {
     const cardElement = event.target.closest(".card");
 
-    if (!cardElement) return;
+    if (cardElement) {
+        const card = cardStateByElement.get(cardElement);
+        if (!card) return;
 
-    const card = cardStateByElement.get(cardElement);
-    if (!card) return;
+        event.preventDefault();
 
-    event.preventDefault();
+        const bounds = cardElement.getBoundingClientRect();
 
-    // Keyboard context-menu events can have zero coordinates.
-    const bounds = cardElement.getBoundingClientRect();
+        openCardContextMenu(
+            card,
+            event.clientX || bounds.left + 15,
+            event.clientY || bounds.top + 15
+        );
 
-    const x = event.clientX || bounds.left + 15;
-    const y = event.clientY || bounds.top + 15;
+        return;
+    }
 
-    openCardContextMenu(card, x, y);
+    if (event.target.closest("#library-pile")) {
+        event.preventDefault();
+
+        openLibraryContextMenu(
+            event.clientX,
+            event.clientY
+        );
+    }
 });
 
+
+
+function openLibraryContextMenu(x, y) {
+    closeCardContextMenu();
+    hidePreview();
+
+    const title = document.createElement("div");
+    title.className = "card-menu-title";
+    title.textContent = `LIBRARY (${library.length})`;
+
+    cardContextMenu.appendChild(title);
+
+    if (library.length > 0) {
+        addContextAction("DRAW CARD", drawCard);
+
+        addContextAction("DRAW CARDS...", () => {
+            const input = prompt(
+                `How many cards? (1-${library.length})`,
+                "7"
+            );
+
+            if (input === null) return;
+
+            const amount = Number(input);
+
+            if (!Number.isInteger(amount) ||
+                amount < 1 ||
+                amount > library.length) {
+                alert("Enter a valid number of cards.");
+                return;
+            }
+
+            for (let i = 0; i < amount; i++) {
+                drawCard();
+            }
+        });
+
+        addContextAction("SHUFFLE LIBRARY", shuffleLibrary);
+    }
+
+    cardContextMenu.hidden = false;
+
+    const width = cardContextMenu.offsetWidth;
+    const height = cardContextMenu.offsetHeight;
+
+    cardContextMenu.style.left =
+        `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
+
+    cardContextMenu.style.top =
+        `${Math.max(8, Math.min(y, window.innerHeight - height - 8))}px`;
+}
+
+
+
 // Clicking outside dismisses the menu.
-document.addEventListener("pointerdown", (event) => {
-    if (!cardContextMenu.contains(event.target)) {
+// WITH SUB MENU SUPPORT
+document.addEventListener("pointerdown", event => {
+    const insideMain = cardContextMenu.contains(event.target);
+    const insideSubmenu = placementSubmenu.contains(event.target);
+
+    if (!insideMain && !insideSubmenu) {
         closeCardContextMenu();
     }
 });
