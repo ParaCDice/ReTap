@@ -31,14 +31,39 @@
         </p>
 
         <div id="playmat">
-            <!-- CARDS ARE ADDED HERE !!! yay :) -->
+            <!-- Free-floating (battlefield) cards are added here -->
+
+            <div id="zone-row">
+                <section class="zone" id="zone-hand" data-zone="hand">
+                    <div class="zone-label">HAND (<span class="zone-count">0</span>)</div>
+                </section>
+
+                <section class="zone zone-pile" id="zone-command" data-zone="command">
+                    <div class="zone-label">COMMAND (<span class="zone-count">0</span>)</div>
+                </section>
+
+                <section class="zone zone-pile" id="zone-library" data-zone="library">
+                    <div class="zone-label">LIBRARY (<span id="library-zone-count">0</span>)</div>
+                    <div id="library-pile" class="library-back"
+                         title="Drag the top card out"></div>
+                </section>
+
+                <section class="zone zone-pile" id="zone-graveyard" data-zone="graveyard">
+                    <div class="zone-label">GRAVEYARD (<span class="zone-count">0</span>)</div>
+                </section>
+
+                <section class="zone zone-pile" id="zone-exile" data-zone="exile">
+                    <div class="zone-label">EXILE (<span class="zone-count">0</span>)</div>
+                </section>
+            </div>
         </div>
 
         <a href="/home.html" class="retro-button">
             BACK TO HOME
         </a>
-        <button id="add-card" class="retro-button" type="button">
-            DRAW CARD
+
+        <button id="reset-zones" class="retro-button" type="button">
+            RESET ZONES
         </button>
 
         <a href="/choose-deck.html" class="retro-button">

@@ -1,7 +1,8 @@
 #playmat {
     position: relative;
     width: 100%;
-    height: calc(100dvh - 220px);;
+    height: calc(100dvh - 220px);
+    min-height: 580px;
 
     background-color: #174631;
     border: 5px ridge #c0c0c0;
@@ -10,6 +11,138 @@
     box-sizing: border-box;
     overflow: hidden;
 }
+
+/* ---------- ZONES ---------- */
+
+#zone-row {
+    position: absolute;
+    inset: 0;
+
+    z-index: 1;               /* cards start at z-index 2 and go up */
+    pointer-events: none;     /* only title bars, resize handles and the library pile react */
+}
+
+/* position and size are set from room.js (movable + resizable) */
+.zone {
+    position: absolute;
+    box-sizing: border-box;
+
+    background: rgba(0, 0, 0, 0.28);
+    border: 3px ridge #c0c0c0;
+}
+
+.zone-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 21px;
+    box-sizing: border-box;
+    padding: 2px 8px;
+
+    font-size: 13px;
+    font-weight: bold;
+    color: #00ffff;
+    text-shadow: 1px 1px #000000;
+    background: rgba(0, 0, 0, 0.35);
+
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+    pointer-events: auto;
+}
+
+.zone-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 14px;
+    height: 14px;
+
+    background: linear-gradient(
+            135deg,
+            transparent 50%,
+            #c0c0c0 50%
+    );
+
+    cursor: nwse-resize;
+    touch-action: none;
+    pointer-events: auto;
+}
+
+.zone.zone-hover {
+    background: rgba(255, 255, 0, 0.18);
+    border-color: #ffff00;
+}
+
+/* library card back */
+
+.library-back {
+    position: absolute;
+    top: 21px;
+    left: 10px;
+    width: 145px;
+    height: 202px;
+
+    padding: 0;
+    border: 0;
+    border-radius: 4.5% / 3.2%;
+    box-sizing: border-box;
+
+    /* the gradient is only a fallback if the image fails to load */
+    background:
+            url("https://backs.scryfall.io/small/2/2/222b7a3b-2321-4d4c-af19-19338b134971.jpg")
+            center / 100% 100% no-repeat,
+            repeating-linear-gradient(
+                    45deg,
+                    #000080,
+                    #000080 8px,
+                    #3030aa 8px,
+                    #3030aa 16px
+            );
+
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    pointer-events: auto;
+}
+
+.library-back:hover:not(.empty) {
+    box-shadow: 0 0 0 2px #ffffff;
+}
+
+.library-back.empty {
+    opacity: 0.25;
+    cursor: default;
+}
+
+/* ---------- CARD PREVIEW (hold Alt) ---------- */
+
+#card-preview {
+    position: fixed;
+    z-index: 10000;
+
+    border-radius: 4.5% / 3.2%;
+    overflow: hidden;
+    background: #000000;
+    box-shadow: 0 0 0 2px #ffffff,
+    0 10px 30px rgba(0, 0, 0, 0.7);
+
+    pointer-events: none;   /* never steals hover from the card underneath */
+}
+
+#card-preview[hidden] {
+    display: none;
+}
+
+#card-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ---------- CARDS ---------- */
 
 .card {
     position: absolute;
@@ -29,7 +162,6 @@
     touch-action: none;
     user-select: none;
     overflow: hidden;
-    border-radius: 4.5% / 3.2%;
 }
 
 .card .card-art {
@@ -48,7 +180,7 @@
     padding: 0;
     border: 0;
     background: transparent; /* have to add all of this cause if we don't cards get focused when grabbed!
-                                        and still have an outline for some reason */
+                                and still have an outline for some reason */
     appearance: none;
 }
 
