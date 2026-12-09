@@ -94,5 +94,71 @@
     </div>
 </dialog>
 
+<dialog id="library-peek-dialog"
+        aria-labelledby="library-peek-title">
+
+    <h2 id="library-peek-title">SCRY</h2>
+
+    <p id="library-peek-description"></p>
+
+    <div id="library-peek-groups"></div>
+
+    <p id="library-peek-status" role="status"></p>
+
+    <div class="library-peek-footer">
+        <button id="library-peek-cancel"
+                type="button"
+                class="retro-button">
+            CANCEL
+        </button>
+
+        <button id="library-peek-confirm"
+                type="button"
+                class="retro-button">
+            CONFIRM
+        </button>
+    </div>
+</dialog>
+
+<dialog id="zone-viewer" aria-labelledby="zone-viewer-title">
+    <div class="zone-viewer-header">
+        <h2 id="zone-viewer-title">GRAVEYARD</h2>
+
+        <button id="close-zone-viewer"
+                class="retro-button"
+                type="button">
+            CLOSE
+        </button>
+    </div>
+
+    <p id="zone-viewer-description"></p>
+
+    <div id="zone-viewer-grid"></div>
+</dialog>
+
+<dialog id="library-search-dialog" aria-labelledby="library-search-title">
+    <div class="library-search-header">
+        <h2 id="library-search-title">SEARCH LIBRARY</h2>
+        <button id="close-library-search" class="retro-button" type="button">
+            CLOSE
+        </button>
+    </div>
+
+    <p>
+        Left-click to inspect a card.
+        Righ-click to move or reposition it.
+    </p>
+
+    <input id="library-search-input" type="search" placeholder="Searchcard names..." autocomplete="off" aria-label="Search library cards">
+
+    <p id = "library-search-count" role="status"></p>
+
+    <div id="library-search-grid"></div>
+
+    <div class="library-search-footer">
+        <button id="shuffle-from-search" class="retro-button" type="button">SHUFFLE LIBRARY</button>
+    </div>
+</dialog>
+
 </body>
 </html>

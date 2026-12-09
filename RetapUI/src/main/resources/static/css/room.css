@@ -375,3 +375,390 @@
     color: #ffff00;
 }
 
+
+/* ---------- SCRY / SURVEIL ---------- */
+
+#library-peek-dialog {
+    width: min(1100px, calc(100vw - 30px));
+    max-height: calc(100vh - 40px);
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    padding: 22px;
+    background: #171747;
+    color: white;
+    border: 6px ridge #c0c0c0;
+
+    font-family: "Comic Sans MS", cursive;
+}
+
+#library-peek-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+#library-peek-title {
+    color: #ffff00;
+    margin-top: 0;
+}
+
+#library-peek-description,
+#library-peek-status {
+    color: #00ffff;
+}
+
+.peek-group {
+    margin: 22px 0;
+    padding: 14px;
+    background: #303060;
+    border: 3px ridge #c0c0c0;
+}
+
+.peek-group h3 {
+    margin-top: 0;
+    color: #ffff00;
+    text-align: left;
+}
+
+.peek-card-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: flex-start;
+}
+
+.peek-card {
+    width: 155px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px;
+    background: #171747;
+    border: 2px outset #7777ff;
+}
+
+.peek-card img {
+    width: 145px;
+    height: 202px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.peek-card strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.peek-card-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+}
+
+.peek-card-controls button {
+    padding: 6px 8px;
+    background: #c0c0c0;
+    color: #000080;
+    border: 2px outset white;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.peek-card-controls button:hover:not(:disabled) {
+    background: #ffff00;
+}
+
+.peek-card-controls button:disabled {
+    background: #555577;
+    color: #dddddd;
+    cursor: default;
+}
+
+.peek-empty {
+    color: #aaaaaa;
+    font-style: italic;
+}
+
+.library-peek-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.library-peek-footer .retro-button {
+    font-size: 16px;
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.library-peek-footer .retro-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+
+/* ---------- GRAVEYARD / EXILE VIEWER ---------- */
+
+#zone-viewer {
+    width: min(1000px, calc(100vw - 30px));
+    max-height: calc(100vh - 40px);
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    padding: 22px;
+    background: #171747;
+    color: white;
+
+    border: 6px ridge #c0c0c0;
+    font-family: "Comic Sans MS", cursive;
+}
+
+#zone-viewer::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.zone-viewer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.zone-viewer-header h2 {
+    color: #ffff00;
+    margin: 0;
+}
+
+.zone-viewer-header .retro-button {
+    padding: 8px 16px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#zone-viewer-description {
+    color: #00ffff;
+    text-align: left;
+    margin: 20px 0;
+}
+
+#zone-viewer-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(145px, 1fr)
+    );
+    gap: 16px;
+}
+
+.zone-viewer-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    padding: 10px;
+    background: #303060;
+    border: 3px outset #7777ff;
+    color: white;
+
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.zone-viewer-card img,
+.zone-viewer-fallback {
+    display: block;
+    width: 100%;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.zone-viewer-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 8px;
+
+    background: #e5d8aa;
+    color: #171717;
+    font-family: Georgia, serif;
+    font-size: 13px;
+}
+
+.zone-viewer-card:hover,
+.zone-viewer-card:focus-visible {
+    background: #000080;
+    border-color: #ffff00;
+    outline: 2px solid #ffff00;
+}
+
+.zone-viewer-name {
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Interactive graveyard / exile gallery */
+
+.zone-viewer-card {
+    cursor: grab;
+    user-select: none;
+}
+
+.zone-viewer-card:active {
+    cursor: grabbing;
+}
+
+.zone-viewer-card.zone-viewer-drag-over {
+    background-color: #000080;
+    border-color: #ffff00;
+    outline: 3px solid #ffff00;
+    outline-offset: 2px;
+}
+
+.zone-viewer-card img {
+    pointer-events: none;
+}
+
+
+/* ---------- LIBRARY SEARCH ---------- */
+
+#library-search-dialog {
+    width: min(1100px, calc(100vw - 30px));
+    max-height: calc(100vh - 40px);
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    padding: 22px;
+
+    background: #171747;
+    color: white;
+    border: 6px ridge #c0c0c0;
+
+    font-family: "Comic Sans MS", cursive;
+}
+
+#library-search-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.library-search-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.library-search-header h2 {
+    margin: 0;
+    color: #ffff00;
+}
+
+#library-search-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin: 18px 0;
+
+    background: #ffffff;
+    color: #000000;
+    border: 3px inset #c0c0c0;
+
+    font-family: inherit;
+    font-size: 16px;
+}
+
+#library-search-count {
+    color: #00ffff;
+    text-align: left;
+}
+
+#library-search-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(150px, 1fr)
+    );
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.library-search-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    padding: 10px;
+    background: #303060;
+    color: white;
+
+    border: 3px outset #7777ff;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.library-search-card img,
+.library-search-fallback {
+    display: block;
+    width: 100%;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.library-search-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+    padding: 8px;
+
+    background: #e5d8aa;
+    color: #171717;
+    font-family: Georgia, serif;
+}
+
+.library-search-card strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.library-search-card small {
+    color: #00ffff;
+    font-size: 11px;
+}
+
+.library-search-card:hover,
+.library-search-card:focus-visible {
+    background: #000080;
+    border-color: #ffff00;
+    outline: 2px solid #ffff00;
+}
+
+.library-search-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 25px;
+}
+
+.library-search-footer .retro-button {
+    cursor: pointer;
+}
+

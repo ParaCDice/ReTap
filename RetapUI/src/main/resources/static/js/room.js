@@ -909,7 +909,7 @@ function addContextAction(label, action) {
     cardContextMenu.appendChild(button);
 }
 
-function showPlacementSubmenu(card, trigger) {
+function showPlacementSubmenu(card, trigger, onPlacement = putCardInLibrary) {
     closePlacementSubmenu();
 
     const placements = [
@@ -925,7 +925,7 @@ function showPlacementSubmenu(card, trigger) {
 
         button.addEventListener("click", () => {
             closeCardContextMenu();
-            putCardInLibrary(card, placement);
+            onPlacement(card, placement);
         });
 
         placementSubmenu.appendChild(button);
@@ -950,7 +950,7 @@ function showPlacementSubmenu(card, trigger) {
     placementSubmenu.style.top = `${y}px`;
 }
 
-function addPlacementAction(card) {
+function addPlacementAction(card, onPlacement = putCardInLibrary) {
     const button = document.createElement("button");
 
     button.type = "button";
@@ -959,21 +959,21 @@ function addPlacementAction(card) {
     button.setAttribute("aria-haspopup", "true");
 
     button.addEventListener("mouseenter", () => {
-        showPlacementSubmenu(card, button);
+        showPlacementSubmenu(card, button, onPlacement);
     });
 
     button.addEventListener("focus", () => {
-        showPlacementSubmenu(card, button);
+        showPlacementSubmenu(card, button, onPlacement);
     });
 
     button.addEventListener("click", () => {
-        showPlacementSubmenu(card, button);
+        showPlacementSubmenu(card, button, onPlacement);
     });
 
     button.addEventListener("keydown", event => {
         if (event.key === "ArrowRight") {
             event.preventDefault();
-            showPlacementSubmenu(card, button);
+            showPlacementSubmenu(card, button, onPlacement);
             placementSubmenu.querySelector("button")?.focus();
         }
     });
@@ -1032,6 +1032,7 @@ function moveCardFromMenu(card, target) {
     }
 
     updateZoneCounts();
+    refreshZoneViewer();
 }
 
 
@@ -1079,7 +1080,7 @@ function putCardInLibrary(card, placement) {
 }
 
 
-function openCardContextMenu(card, clientX, clientY) {
+function openCardContextMenu( card, clientX, clientY, fromZoneViewer = false )  {
     closeCardContextMenu();
     hidePreview();
 
@@ -1092,6 +1093,15 @@ function openCardContextMenu(card, clientX, clientY) {
     if (card.entry?.cardId) {
         addContextAction("INSPECT CARD", () => {
             inspectCard(card);
+        });
+    }
+
+    if (
+        !fromZoneViewer &&
+        (card.zone === "graveyard" || card.zone === "exile")
+    ) {
+        addContextAction("VIEW ALL", () => {
+            openZoneViewer(card.zone);
         });
     }
 
@@ -1183,6 +1193,290 @@ playmat.addEventListener("contextmenu", event => {
 });
 
 
+// ----------------------------------------
+// SCRY / SURVEIL
+// ----------------------------------------
+
+const peekDialog = document.getElementById("library-peek-dialog");
+const peekTitle = document.getElementById("library-peek-title");
+const peekDescription = document.getElementById("library-peek-description");
+const peekGroups = document.getElementById("library-peek-groups");
+const peekStatus = document.getElementById("library-peek-status");
+const peekConfirm = document.getElementById("library-peek-confirm");
+const peekCancel = document.getElementById("library-peek-cancel");
+
+let peekSession = null;
+
+function openLibraryPeek(mode) {
+    if (library.length === 0) return;
+
+    const raw = prompt(
+        `How many cards would you like to ${mode}?`,
+        "3"
+    );
+
+    if (raw === null) return;
+
+    const input = raw.trim();
+    const requested = Number(input);
+
+    if (!/^[1-9]\d*$/.test(input) ||
+        !Number.isSafeInteger(requested)) {
+        alert("Please enter a positive whole number.");
+        return;
+    }
+
+    const amount = Math.min(requested, library.length);
+
+    const revealed = library
+        .slice(-amount)
+        .reverse()
+        .map((entry, index) => ({
+            entry,
+            index,
+            destination: "unassigned"
+        }));
+
+    peekSession = {
+        mode,
+        amount,
+        groups: {
+            unassigned: revealed,
+            top: [],
+            bottom: [],
+            graveyard: []
+        }
+    };
+
+    peekTitle.textContent = `${mode.toUpperCase()} ${requested}`;
+
+    peekDescription.textContent = mode === "scry"
+        ? `Look at ${amount} cards. Put each on the top or bottom of your library.`
+        : `Look at ${amount} cards. Put each on top of your library or into your graveyard.`;
+
+    renderLibraryPeek();
+    peekDialog.showModal();
+}
+
+function assignPeekCard(item, destination) {
+    if (!peekSession) return;
+
+    const groups = peekSession.groups;
+    const previous = groups[item.destination];
+
+    const index = previous.indexOf(item);
+    if (index !== -1) previous.splice(index, 1);
+
+    groups[destination].push(item);
+    item.destination = destination;
+
+    renderLibraryPeek();
+}
+
+function reorderPeekCard(item, direction) {
+    if (!peekSession) return;
+
+    const group = peekSession.groups[item.destination];
+    const index = group.indexOf(item);
+    const nextIndex = index + direction;
+
+    if (nextIndex < 0 || nextIndex >= group.length) return;
+
+    [group[index], group[nextIndex]] =
+        [group[nextIndex], group[index]];
+
+    renderLibraryPeek();
+}
+
+function createPeekCard(item) {
+    const card = document.createElement("div");
+    card.className = "peek-card";
+
+    const image = document.createElement("img");
+
+    image.src = window.retapApiUrl(
+        `/api/images/${encodeURIComponent(item.entry.cardId)}/face-one-thumb`
+    );
+
+    image.alt = item.entry.cardName;
+    image.loading = "lazy";
+    image.decoding = "async";
+
+    image.addEventListener("error", () => image.remove());
+
+    const name = document.createElement("strong");
+    name.textContent = item.entry.cardName;
+
+    card.append(image, name);
+
+    const controls = document.createElement("div");
+    controls.className = "peek-card-controls";
+
+    const destinations = peekSession.mode === "scry"
+        ? [
+            ["top", "TOP"],
+            ["bottom", "BOTTOM"]
+        ]
+        : [
+            ["top", "TOP"],
+            ["graveyard", "GRAVEYARD"]
+        ];
+
+    for (const [destination, label] of destinations) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = label;
+        button.disabled = item.destination === destination;
+
+        button.addEventListener("click", () => {
+            assignPeekCard(item, destination);
+        });
+
+        controls.appendChild(button);
+    }
+
+    if (item.destination !== "unassigned") {
+        const group = peekSession.groups[item.destination];
+        const position = group.indexOf(item);
+
+        const earlier = document.createElement("button");
+        earlier.type = "button";
+        earlier.textContent = "←";
+        earlier.title = "Move earlier in this group";
+        earlier.disabled = position === 0;
+
+        earlier.addEventListener("click", () => {
+            reorderPeekCard(item, -1);
+        });
+
+        const later = document.createElement("button");
+        later.type = "button";
+        later.textContent = "→";
+        later.title = "Move later in this group";
+        later.disabled = position === group.length - 1;
+
+        later.addEventListener("click", () => {
+            reorderPeekCard(item, 1);
+        });
+
+        controls.append(earlier, later);
+    }
+
+    card.appendChild(controls);
+
+    return card;
+}
+
+function renderLibraryPeek() {
+    if (!peekSession) return;
+
+    peekGroups.replaceChildren();
+
+    const groupDefinitions = [
+        ["unassigned", "UNASSIGNED"],
+        ["top", "TOP OF LIBRARY"],
+        ...(peekSession.mode === "scry"
+            ? [["bottom", "BOTTOM OF LIBRARY"]]
+            : [["graveyard", "GRAVEYARD"]])
+    ];
+
+    for (const [key, label] of groupDefinitions) {
+        const section = document.createElement("section");
+        section.className = "peek-group";
+
+        const heading = document.createElement("h3");
+        heading.textContent =
+            `${label} (${peekSession.groups[key].length})`;
+
+        const cards = document.createElement("div");
+        cards.className = "peek-card-row";
+
+        for (const item of peekSession.groups[key]) {
+            cards.appendChild(createPeekCard(item));
+        }
+
+        if (peekSession.groups[key].length === 0) {
+            const empty = document.createElement("p");
+            empty.textContent = "No cards here.";
+            empty.className = "peek-empty";
+            cards.appendChild(empty);
+        }
+
+        section.append(heading, cards);
+        peekGroups.appendChild(section);
+    }
+
+    const remaining = peekSession.groups.unassigned.length;
+
+    peekStatus.textContent = remaining
+        ? `${remaining} card(s) still need a destination.`
+        : "Ready to confirm. Leftmost cards are first in each group.";
+
+    peekConfirm.disabled = remaining !== 0;
+}
+
+function confirmLibraryPeek() {
+    if (!peekSession) return;
+
+    const session = peekSession;
+    const groups = session.groups;
+
+    if (groups.unassigned.length !== 0) return;
+
+    const currentTop = library.slice(-session.amount).reverse();
+
+    const original = [
+        ...groups.unassigned,
+        ...groups.top,
+        ...groups.bottom,
+        ...groups.graveyard
+    ].sort((a, b) => a.index - b.index);
+
+    if (!original.every((item, i) =>
+        item.entry === currentTop[i])) {
+        peekStatus.textContent =
+            "Library changed. Cancel and try again.";
+        return;
+    }
+
+    library.splice(-session.amount, session.amount);
+
+    const bottom = groups.bottom.map(item => item.entry);
+    const top = groups.top.map(item => item.entry);
+
+    library.unshift(...bottom.reverse());
+    library.push(...top.reverse());
+
+    for (const item of groups.graveyard) {
+        const card = addDeckCard(item.entry, 0, 0);
+
+        card.zone = "graveyard";
+        zones.graveyard.push(card);
+    }
+
+    if (groups.graveyard.length > 0) {
+        layoutZone("graveyard");
+    }
+
+    updateLibraryCount();
+    updateZoneCounts();
+
+    peekDialog.close();
+}
+
+peekConfirm.addEventListener("click", confirmLibraryPeek);
+
+peekCancel.addEventListener("click", () => {
+    peekDialog.close();
+});
+
+peekDialog.addEventListener("close", () => {
+    peekSession = null;
+    peekGroups.replaceChildren();
+});
+
+
 
 function openLibraryContextMenu(x, y) {
     closeCardContextMenu();
@@ -1195,6 +1489,10 @@ function openLibraryContextMenu(x, y) {
     cardContextMenu.appendChild(title);
 
     if (library.length > 0) {
+        addContextAction("SEARCH LIBRARY...", () => {
+            openLibrarySearch();
+        });
+        
         addContextAction("DRAW CARD", drawCard);
 
         addContextAction("DRAW CARDS...", () => {
@@ -1217,6 +1515,14 @@ function openLibraryContextMenu(x, y) {
             for (let i = 0; i < amount; i++) {
                 drawCard();
             }
+        });
+
+        addContextAction("SCRY...", () => {
+            openLibraryPeek("scry");
+        });
+
+        addContextAction("SURVEIL...", () => {
+            openLibraryPeek("surveil");
         });
 
         addContextAction("SHUFFLE LIBRARY", shuffleLibrary);
@@ -1385,6 +1691,524 @@ async function inspectCard(card) {
 inspectorArt.addEventListener("error", () => {
     inspectorArt.hidden = true;
 });
+
+
+
+// ----------------------------------------
+// GRAVEYARD / EXILE VIEWER
+// ----------------------------------------
+
+const zoneViewer = document.getElementById("zone-viewer");
+const zoneViewerTitle = document.getElementById("zone-viewer-title");
+const zoneViewerDescription = document.getElementById(
+    "zone-viewer-description"
+);
+const zoneViewerGrid = document.getElementById("zone-viewer-grid");
+
+let activeZoneViewerName = null;
+let draggedGalleryCard = null;
+
+function createZoneViewerFallback(name) {
+    const fallback = document.createElement("div");
+    fallback.className = "zone-viewer-fallback";
+    fallback.textContent = name;
+    return fallback;
+}
+
+function refreshZoneViewer() {
+    if (zoneViewer.open && activeZoneViewerName) {
+        renderZoneViewer();
+    }
+}
+
+function renderZoneViewer() {
+    const zoneName = activeZoneViewerName;
+    if (!zoneName) return;
+
+    const cards = [...zones[zoneName]].reverse();
+
+    zoneViewerTitle.textContent = zoneName.toUpperCase();
+    zoneViewerDescription.textContent =
+        `${cards.length} card(s). Left-click to inspect, ` +
+        `right-click for actions, or drag to reorder.`;
+
+    zoneViewerGrid.replaceChildren();
+
+    if (cards.length === 0) {
+        zoneViewerGrid.textContent = "This zone is empty.";
+        return;
+    }
+
+    for (const card of cards) {
+        const name = card.entry?.cardName || "Unknown Card";
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "zone-viewer-card";
+        button.draggable = true;
+        button.setAttribute("aria-label", name);
+
+        const existingImage = card.cardElement.querySelector(
+            ".card-art"
+        );
+
+        if (existingImage) {
+            const image = document.createElement("img");
+            image.src = existingImage.currentSrc ||
+                        existingImage.src;
+            image.alt = "";
+            image.draggable = false;
+
+            image.addEventListener("error", () => {
+                image.replaceWith(
+                    createZoneViewerFallback(name)
+                );
+            });
+
+            button.appendChild(image);
+        } else {
+            button.appendChild(
+                createZoneViewerFallback(name)
+            );
+        }
+
+        const label = document.createElement("span");
+        label.className = "zone-viewer-name";
+        label.textContent = name;
+        button.appendChild(label);
+
+        button.addEventListener("click", () => {
+            inspectCard(card);
+        });
+
+
+        button.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const bounds = button.getBoundingClientRect();
+
+            openCardContextMenu(
+                card,
+                event.clientX || bounds.left + 15,
+                event.clientY || bounds.top + 15,
+                true
+            );
+        });
+
+        button.addEventListener("dragstart", event => {
+            draggedGalleryCard = card;
+
+            event.dataTransfer.effectAllowed = "move";
+
+            event.dataTransfer.setData(
+                "text/plain",
+                "ReTap card"
+            );
+        });
+
+        button.addEventListener("dragover", event => {
+            if (!draggedGalleryCard) return;
+            if (draggedGalleryCard.zone !== zoneName) return;
+
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+
+            button.classList.add("zone-viewer-drag-over");
+        });
+
+        button.addEventListener("dragleave", () => {
+            button.classList.remove("zone-viewer-drag-over");
+        });
+
+        button.addEventListener("drop", event => {
+            event.preventDefault();
+
+            button.classList.remove(
+                "zone-viewer-drag-over"
+            );
+
+            const movingCard = draggedGalleryCard;
+            draggedGalleryCard = null;
+
+            if (!movingCard || movingCard === card) return;
+            if (movingCard.zone !== zoneName) return;
+
+            const pile = zones[zoneName];
+
+            const from = pile.indexOf(movingCard);
+            const to = pile.indexOf(card);
+
+            if (from === -1 || to === -1) return;
+
+            const [moved] = pile.splice(from, 1);
+            pile.splice(to, 0, moved);
+
+            for (const state of pile) {
+                state.cardElement.style.zIndex = ++topCardZ;
+            }
+
+            layoutZone(zoneName);
+            renderZoneViewer();
+        });
+
+        button.addEventListener("dragend", () => {
+            draggedGalleryCard = null;
+
+            zoneViewerGrid.querySelectorAll(
+                ".zone-viewer-drag-over"
+            ).forEach(element => {
+                element.classList.remove(
+                    "zone-viewer-drag-over"
+                );
+            });
+        });
+
+        zoneViewerGrid.appendChild(button);
+    }
+}
+
+function openZoneViewer(zoneName) {
+    if (zoneName !== "graveyard" && zoneName !== "exile") {
+        return;
+    }
+
+    activeZoneViewerName = zoneName;
+
+    if (!zoneViewer.open) {
+        zoneViewer.showModal();
+    }
+
+    zoneViewer.append(
+        cardContextMenu,
+        placementSubmenu
+    );
+
+    renderZoneViewer();
+}
+
+document.getElementById("close-zone-viewer")
+    .addEventListener("click", () => {
+        zoneViewer.close();
+    });
+
+zoneViewer.addEventListener("close", () => {
+    closeCardContextMenu();
+
+    document.body.append(
+        cardContextMenu,
+        placementSubmenu
+    );
+
+    activeZoneViewerName = null;
+    draggedGalleryCard = null;
+
+    zoneViewerGrid.replaceChildren();
+});
+
+// ----------------------------------------
+// SEARCH LIBRARY
+// ----------------------------------------
+
+const librarySearchDialog = document.getElementById(
+    "library-search-dialog"
+);
+const librarySearchInput = document.getElementById(
+    "library-search-input"
+);
+const librarySearchGrid = document.getElementById(
+    "library-search-grid"
+);
+const librarySearchCount = document.getElementById(
+    "library-search-count"
+);
+
+// ----------------------------------------
+// OPEN / CLOSE
+// ----------------------------------------
+
+function openLibrarySearch() {
+    closeCardContextMenu();
+    hidePreview();
+
+    librarySearchInput.value = "";
+
+    librarySearchDialog.showModal();
+
+    librarySearchDialog.append(
+        cardContextMenu,
+        placementSubmenu
+    );
+
+    renderLibrarySearch();
+    librarySearchInput.focus();
+}
+
+function closeLibrarySearch() {
+    librarySearchDialog.close();
+}
+
+document.getElementById("close-library-search")
+    .addEventListener("click", closeLibrarySearch);
+
+librarySearchDialog.addEventListener("close", () => {
+    closeCardContextMenu();
+
+    document.body.append(
+        cardContextMenu,
+        placementSubmenu
+    );
+
+    librarySearchGrid.replaceChildren();
+});
+
+// ----------------------------------------
+// MOVE SEARCHED CARDS
+// ----------------------------------------
+
+function takeCardFromLibrary(entry, destination) {
+    const index = library.indexOf(entry);
+
+    if (index === -1) return;
+
+    if (
+        destination === "command" &&
+        entry.section !== "COMMANDER"
+    ) {
+        return;
+    }
+
+    library.splice(index, 1);
+
+    const card = addDeckCard(entry, 0, 0);
+
+    if (destination === "battlefield") {
+        card.zone = "battlefield";
+
+        placeCard(
+            card,
+            (playmat.clientWidth -
+                card.cardElement.offsetWidth) / 2,
+            40
+        );
+
+    } else {
+        card.zone = destination;
+        zones[destination].push(card);
+        layoutZone(destination);
+    }
+
+    updateLibraryCount();
+    updateZoneCounts();
+    renderLibrarySearch();
+}
+
+function repositionSearchedCard(entry, placement) {
+    const index = library.indexOf(entry);
+    if (index === -1) return;
+
+    library.splice(index, 1);
+
+    switch (placement) {
+        case "top":
+            library.push(entry);
+            break;
+
+        case "bottom":
+            library.unshift(entry);
+            break;
+
+        case "shuffle":
+            library.push(entry);
+            shuffleLibrary();
+            break;
+
+        default:
+            return;
+    }
+
+    updateLibraryCount();
+    renderLibrarySearch();
+}
+
+// ----------------------------------------
+// SEARCH RESULT CONTEXT MENU
+// ----------------------------------------
+
+function openLibrarySearchCardMenu(entry, x, y) {
+    closeCardContextMenu();
+
+    const title = document.createElement("div");
+    title.className = "card-menu-title";
+    title.textContent = entry.cardName;
+
+    cardContextMenu.appendChild(title);
+
+    addContextAction("INSPECT CARD", () => {
+        inspectCard({ entry });
+    });
+
+    const destinations = [
+        ["hand", "MOVE TO HAND"],
+        ["battlefield", "MOVE TO BATTLEFIELD"],
+        ["graveyard", "MOVE TO GRAVEYARD"],
+        ["exile", "MOVE TO EXILE"]
+    ];
+
+    for (const [zone, label] of destinations) {
+        addContextAction(label, () => {
+            takeCardFromLibrary(entry, zone);
+        });
+    }
+
+    if (entry.section === "COMMANDER") {
+        addContextAction("MOVE TO COMMAND ZONE", () => {
+            takeCardFromLibrary(entry, "command");
+        });
+    }
+
+    addPlacementAction(
+        { entry },
+        (_card, placement) => {
+            repositionSearchedCard(entry, placement);
+        }
+    );
+
+    cardContextMenu.hidden = false;
+
+    const width = cardContextMenu.offsetWidth;
+    const height = cardContextMenu.offsetHeight;
+
+    cardContextMenu.style.left = `${Math.max(
+        8,
+        Math.min(x, window.innerWidth - width - 8)
+    )}px`;
+
+    cardContextMenu.style.top = `${Math.max(
+        8,
+        Math.min(y, window.innerHeight - height - 8)
+    )}px`;
+
+    cardContextMenu.querySelector("button")?.focus({
+        preventScroll: true
+    });
+}
+
+// ----------------------------------------
+// CREATE SEARCH RESULT
+// ----------------------------------------
+
+function createLibrarySearchResult(entry) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "library-search-card";
+
+    const image = document.createElement("img");
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+
+    const fallback = document.createElement("div");
+    fallback.className = "library-search-fallback";
+    fallback.textContent = entry.cardName;
+
+    image.addEventListener("error", () => {
+        image.replaceWith(fallback);
+    });
+
+    image.src = window.retapApiUrl(
+        `/api/images/${encodeURIComponent(entry.cardId)}/face-one-thumb`
+    );
+
+    const name = document.createElement("strong");
+    name.textContent = entry.cardName;
+
+    const location = document.createElement("small");
+
+    const index = library.indexOf(entry);
+    const positionFromTop = library.length - index;
+
+    location.textContent =
+        `Position ${positionFromTop} from top`;
+
+    button.append(image, name, location);
+
+    button.addEventListener("click", () => {
+        inspectCard({ entry });
+    });
+
+    button.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const bounds = button.getBoundingClientRect();
+
+        openLibrarySearchCardMenu(
+            entry,
+            event.clientX || bounds.left + 15,
+            event.clientY || bounds.top + 15
+        );
+    });
+
+    return button;
+}
+
+// ----------------------------------------
+// RENDER / FILTER
+// ----------------------------------------
+
+function renderLibrarySearch() {
+    const query = librarySearchInput.value
+        .trim()
+        .toLowerCase();
+
+    const matching = library
+        .filter(entry =>
+            entry.cardName.toLowerCase().includes(query)
+        )
+        .sort((a, b) =>
+            a.cardName.localeCompare(b.cardName)
+        );
+
+    librarySearchCount.textContent =
+        `${matching.length} matching card(s) ` +
+        `out of ${library.length} in library.`;
+
+    librarySearchGrid.replaceChildren();
+
+    if (matching.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = "No matching cards.";
+        librarySearchGrid.appendChild(empty);
+        return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    for (const entry of matching) {
+        fragment.appendChild(
+            createLibrarySearchResult(entry)
+        );
+    }
+
+    librarySearchGrid.appendChild(fragment);
+}
+
+librarySearchInput.addEventListener(
+    "input",
+    renderLibrarySearch
+);
+
+// ----------------------------------------
+// SHUFFLING
+// ----------------------------------------
+
+document.getElementById("shuffle-from-search")
+    .addEventListener("click", () => {
+        shuffleLibrary();
+        updateLibraryCount();
+        renderLibrarySearch();
+    });
 
 
 // ----------------------------------------
