@@ -189,3 +189,143 @@
     box-shadow: 0 0 0 2px #b2b2b2,
     0 6px 14px rgba(0, 0, 0, 0.6);
 }
+
+
+
+/* ---------- RIGHT-CLICK MENU ---------- */
+
+#card-context-menu {
+    position: fixed;
+    z-index: 11000;
+    width: 235px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    box-sizing: border-box;
+
+    padding: 6px;
+    background: #252555;
+    color: white;
+    border: 4px outset #c0c0c0;
+
+    box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.6);
+    text-align: left;
+}
+
+#card-context-menu[hidden] {
+    display: none;
+}
+
+.card-menu-title {
+    color: #ffff00;
+    font-size: 14px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+    padding: 8px;
+    border-bottom: 2px solid #7777ff;
+    margin-bottom: 5px;
+}
+
+#card-context-menu button {
+    display: block;
+    width: 100%;
+    padding: 9px;
+    margin: 0;
+
+    text-align: left;
+    background: transparent;
+    border: 0;
+    color: white;
+
+    font-family: "Comic Sans MS", cursive;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#card-context-menu button:hover,
+#card-context-menu button:focus-visible {
+    background: #000080;
+    color: #ffff00;
+    outline: 1px solid #ffff00;
+}
+
+/* ---------- CARD INSPECTOR ---------- */
+
+#card-inspector {
+    width: min(800px, calc(100vw - 40px));
+    max-height: calc(100vh - 50px);
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    background: #171747;
+    color: white;
+    border: 6px ridge #c0c0c0;
+    padding: 20px;
+
+    font-family: "Comic Sans MS", cursive;
+}
+
+#card-inspector::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+}
+
+.inspector-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.inspector-header h2 {
+    color: #ffff00;
+}
+
+.inspector-header button {
+    font-size: 14px;
+    padding: 8px 15px;
+    cursor: pointer;
+}
+
+.inspector-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-top: 20px;
+    text-align: left;
+}
+
+#card-inspector-art {
+    width: 250px;
+    max-width: 100%;
+    height: auto;
+    align-self: flex-start;
+    border-radius: 10px;
+}
+
+#card-inspector-art[hidden] {
+    display: none;
+}
+
+#card-inspector-details {
+    flex: 1;
+    min-width: 220px;
+}
+
+.inspector-face {
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #7777ff;
+}
+
+.inspector-face h3 {
+    color: #00ffff;
+}
+
+.inspector-rules {
+    white-space: pre-line;
+    line-height: 1.6;
+}
+
+#card-inspector-status {
+    color: #00ffff;
+}

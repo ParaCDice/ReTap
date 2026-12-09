@@ -13,7 +13,8 @@ const deckNameDisplay = document.getElementById("room-deck-name");
 const libraryCount = document.getElementById("library-count");
 const libraryZoneCount = document.getElementById("library-zone-count");
 const libraryPile = document.getElementById("library-pile");
-const addCardButton = document.getElementById("add-card");
+
+const cardStateByElement = new WeakMap();
 
 const zoneElements = {
     hand: document.getElementById("zone-hand"),
@@ -213,13 +214,8 @@ function updateLibraryCount() {
 
     const empty = library.length === 0;
 
-    addCardButton.disabled = empty;
     libraryPile.classList.toggle("empty", empty);
-
-    addCardButton.textContent = empty
-        ? "LIBRARY EMPTY"
-        : "DRAW CARD";
-}
+} // we removed button so this is necessary otherwise it'd break after a while
 
 function updateZoneCounts() {
     for (const name of Object.keys(zones)) {
@@ -311,6 +307,8 @@ function createCard(card, thumbUrl, startX, startY, entry = null) {
         grabX: 0,
         grabY: 0
     };
+
+    cardStateByElement.set(cardElement, state);
 
     placeCard(state, startX, startY);
     attachCardEvents(state);
@@ -783,6 +781,10 @@ function hidePreview() {
 }
 
 function showPreview(cardEl) {
+    if (!cardContextMenu.hidden || cardInspector.open) {
+        hidePreview();
+        return;
+    }
     const url = cardEl && cardEl.isConnected && cardEl.dataset.previewUrl;
 
     if (!url) {
@@ -868,6 +870,324 @@ playmat.addEventListener("pointermove", () => {
     if (altHeld && hoveredCard) showPreview(hoveredCard);
 });
 
+
+// ----------------------------------------
+// CARD CONTEXT MENU
+// ----------------------------------------
+
+const cardContextMenu = document.createElement("div");
+cardContextMenu.id = "card-context-menu";
+cardContextMenu.hidden = true;
+cardContextMenu.setAttribute("aria-label", "Card actions");
+document.body.appendChild(cardContextMenu);
+
+function closeCardContextMenu() {
+    cardContextMenu.hidden = true;
+    cardContextMenu.replaceChildren();
+}
+
+function addContextAction(label, action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+
+    button.addEventListener("click", () => {
+        closeCardContextMenu();
+        action();
+    });
+
+    cardContextMenu.appendChild(button);
+}
+
+// Move a card using the existing zone state.
+function moveCardFromMenu(card, target) {
+    if (card.zone === target) return;
+
+    if (target === "command" &&
+        card.entry?.section !== "COMMANDER") {
+        return;
+    }
+
+    if (target === "library" && !card.entry) return;
+
+    const previous = leaveZone(card);
+    resetTap(card);
+
+    if (target === "library") {
+        card.cardElement.remove();
+        library.push(card.entry);
+        updateLibraryCount();
+
+    } else if (target === "battlefield") {
+        card.zone = "battlefield";
+
+        placeCard(
+            card,
+            (playmat.clientWidth -
+                card.cardElement.offsetWidth) / 2,
+            40
+        );
+
+        card.cardElement.style.zIndex = ++topCardZ;
+
+    } else {
+        card.zone = target;
+        zones[target].push(card);
+        layoutZone(target);
+    }
+
+    if (previous in zones) {
+        layoutZone(previous);
+    }
+
+    updateZoneCounts();
+}
+
+function openCardContextMenu(card, clientX, clientY) {
+    closeCardContextMenu();
+    hidePreview();
+
+    const title = document.createElement("div");
+    title.className = "card-menu-title";
+    title.textContent = card.entry?.cardName || "Card";
+
+    cardContextMenu.appendChild(title);
+
+    // Inspect the card's actual database information.
+    if (card.entry?.cardId) {
+        addContextAction("INSPECT CARD", () => {
+            inspectCard(card);
+        });
+    }
+
+    // Tapping only makes sense on the battlefield.
+    if (card.zone === "battlefield") {
+        addContextAction(
+            card.tapped ? "UNTAP" : "TAP",
+            () => toggleTap(card)
+        );
+    }
+
+    const destinations = [
+        ["hand", "MOVE TO HAND"],
+        ["battlefield", "MOVE TO BATTLEFIELD"],
+        ["graveyard", "MOVE TO GRAVEYARD"],
+        ["exile", "MOVE TO EXILE"]
+    ];
+
+    for (const [zone, label] of destinations) {
+        if (card.zone !== zone) {
+            addContextAction(label, () => {
+                moveCardFromMenu(card, zone);
+            });
+        }
+    }
+
+    // Only commanders can enter the command zone.
+    if (card.entry?.section === "COMMANDER" &&
+        card.zone !== "command") {
+        addContextAction("RETURN TO COMMAND ZONE", () => {
+            moveCardFromMenu(card, "command");
+        });
+    }
+
+    if (card.entry) {
+        addContextAction("PUT ON TOP OF LIBRARY", () => {
+            moveCardFromMenu(card, "library");
+        });
+    }
+
+    cardContextMenu.hidden = false;
+
+    // Keep the menu entirely inside the browser window.
+    const width = cardContextMenu.offsetWidth;
+    const height = cardContextMenu.offsetHeight;
+
+    const x = Math.max(
+        8,
+        Math.min(clientX, window.innerWidth - width - 8)
+    );
+
+    const y = Math.max(
+        8,
+        Math.min(clientY, window.innerHeight - height - 8)
+    );
+
+    cardContextMenu.style.left = `${x}px`;
+    cardContextMenu.style.top = `${y}px`;
+
+    cardContextMenu.querySelector("button")?.focus({
+        preventScroll: true
+    });
+}
+
+// Override the browser menu only when right-clicking a card.
+playmat.addEventListener("contextmenu", (event) => {
+    const cardElement = event.target.closest(".card");
+
+    if (!cardElement) return;
+
+    const card = cardStateByElement.get(cardElement);
+    if (!card) return;
+
+    event.preventDefault();
+
+    // Keyboard context-menu events can have zero coordinates.
+    const bounds = cardElement.getBoundingClientRect();
+
+    const x = event.clientX || bounds.left + 15;
+    const y = event.clientY || bounds.top + 15;
+
+    openCardContextMenu(card, x, y);
+});
+
+// Clicking outside dismisses the menu.
+document.addEventListener("pointerdown", (event) => {
+    if (!cardContextMenu.contains(event.target)) {
+        closeCardContextMenu();
+    }
+});
+
+// Escape, scrolling, and resizing also dismiss it.
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        closeCardContextMenu();
+    }
+});
+
+document.addEventListener(
+    "scroll",
+    closeCardContextMenu,
+    true
+);
+
+window.addEventListener("resize", closeCardContextMenu);
+
+
+// ----------------------------------------
+// CARD INSPECTOR
+// ----------------------------------------
+
+const cardInspector = document.getElementById("card-inspector");
+const inspectorTitle = document.getElementById(
+    "card-inspector-title"
+);
+const inspectorStatus = document.getElementById(
+    "card-inspector-status"
+);
+const inspectorArt = document.getElementById(
+    "card-inspector-art"
+);
+const inspectorDetails = document.getElementById(
+    "card-inspector-details"
+);
+
+const cardInfoCache = new Map();
+let inspectRequestNumber = 0;
+
+document.getElementById("close-card-inspector")
+    .addEventListener("click", () => cardInspector.close());
+
+cardInspector.addEventListener("close", () => {
+    inspectRequestNumber++;
+});
+
+async function inspectCard(card) {
+    const cardId = card.entry?.cardId;
+    if (!cardId) return;
+
+    const requestNumber = ++inspectRequestNumber;
+
+    inspectorTitle.textContent = card.entry.cardName;
+    inspectorStatus.textContent = "Loading card information...";
+    inspectorDetails.replaceChildren();
+
+    inspectorArt.hidden = true;
+    inspectorArt.removeAttribute("src");
+
+    if (!cardInspector.open) {
+        cardInspector.showModal();
+    }
+
+    try {
+        let info = cardInfoCache.get(cardId);
+
+        if (!info) {
+            const response = await authedFetch(
+                `/api/cards/${encodeURIComponent(cardId)}`
+            );
+
+            if (!response) return;
+
+            if (!response.ok) {
+                throw new Error("Card information not found.");
+            }
+
+            info = await response.json();
+            cardInfoCache.set(cardId, info);
+        }
+
+        if (!cardInspector.open ||
+            requestNumber !== inspectRequestNumber) {
+            return;
+        }
+
+        inspectorTitle.textContent = info.name;
+        inspectorStatus.textContent = "";
+
+        const artwork = info.images?.faceOneGrid ||
+                        info.images?.faceOneThumb;
+
+        if (artwork) {
+            inspectorArt.src = window.retapApiUrl(artwork);
+            inspectorArt.hidden = false;
+        }
+
+        inspectorDetails.replaceChildren();
+
+        // I LOVE MDFCS OR WHATEVER THEY'RE CALLED
+        for (const face of [info.faceOne, info.faceTwo]) {
+            if (!face) continue;
+
+            const section = document.createElement("section");
+            section.className = "inspector-face";
+
+            const name = document.createElement("h3");
+            name.textContent = face.name || info.name;
+
+            const mana = document.createElement("p");
+            mana.textContent = face.manaCost || "";
+
+            const type = document.createElement("p");
+            type.textContent = face.typeLine || "";
+
+            const rules = document.createElement("p");
+            rules.className = "inspector-rules";
+            rules.textContent = face.oracleText || "";
+
+            section.append(name, mana, type, rules);
+            inspectorDetails.appendChild(section);
+        }
+
+        const printing = document.createElement("p");
+        printing.textContent =
+            `Printing: ${info.setName || "Unknown set"}`;
+
+        inspectorDetails.appendChild(printing);
+
+    } catch (error) {
+        if (cardInspector.open &&
+            requestNumber === inspectRequestNumber) {
+            inspectorStatus.textContent = error.message;
+        }
+    }
+}
+
+inspectorArt.addEventListener("error", () => {
+    inspectorArt.hidden = true;
+});
+
+
 // ----------------------------------------
 // CARD EVENTS
 // ----------------------------------------
@@ -948,8 +1268,6 @@ function attachCardEvents(card) {
 // ----------------------------------------
 // STARTUP
 // ----------------------------------------
-
-addCardButton.addEventListener("click", drawCard);
 
 // The library pile does both jobs:
 //  - click it: the top card goes to your hand

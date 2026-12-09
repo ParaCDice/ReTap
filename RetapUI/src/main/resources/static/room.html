@@ -45,7 +45,7 @@
                 <section class="zone zone-pile" id="zone-library" data-zone="library">
                     <div class="zone-label">LIBRARY (<span id="library-zone-count">0</span>)</div>
                     <div id="library-pile" class="library-back"
-                         title="Drag the top card out"></div>
+                        title="Drag the top card out"></div>
                 </section>
 
                 <section class="zone zone-pile" id="zone-graveyard" data-zone="graveyard">
@@ -71,5 +71,28 @@
         </a>
     </main>
 </div>
+
+<dialog id="card-inspector" aria-labelledby="card-inspector-title">
+    <div class="inspector-header">
+        <h2 id="card-inspector-title">CARD INFORMATION</h2>
+
+        <button id="close-card-inspector"
+                class="retro-button"
+                type="button">
+            CLOSE
+        </button>
+    </div>
+
+    <p id="card-inspector-status" role="status"></p>
+
+    <div class="inspector-layout">
+        <img id="card-inspector-art"
+            alt="Card artwork"
+            hidden>
+
+        <div id="card-inspector-details"></div>
+    </div>
+</dialog>
+
 </body>
 </html>
