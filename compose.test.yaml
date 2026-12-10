@@ -1,0 +1,23 @@
+# Run the API JUnit suite inside Docker with database dependencies.
+# docker compose --env-file RetapAPI/.env -f compose.team.yaml -f compose.test.yaml run --rm tests
+services:
+  tests:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ./RetapAPI:/workspace
+      - retap-maven-cache:/root/.m2
+    depends_on:
+      db:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/retap
+      RETAP_SQL_USERNAME: retap
+      RETAP_SQL_PASSWORD: ${MYSQL_PASSWORD:?Run the start script to create .env}
+      RETAP_MONGO_URI: mongodb://mongo:27017/retap
+      RETAP_JWT_SECRET: ${RETAP_JWT_SECRET:?Run the start script to create .env}
+    command: ["mvn", "-B", "test"]
+volumes:
+  retap-maven-cache:
